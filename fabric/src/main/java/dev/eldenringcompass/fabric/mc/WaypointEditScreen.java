@@ -176,16 +176,20 @@ public final class WaypointEditScreen extends Screen {
         // Live color swatch preview next to the Color button
         int swatchX = leftX - 18;
         int swatchY = startY + 70;
+        int activeAccent = StyleRegistry.get(core.settings().styleId).reticleColor();
+        int swatchArgb = (selectedColor == WaypointPalette.DEFAULT_STYLE_COLOR)
+            ? activeAccent
+            : (0xFF000000 | selectedColor);
         graphics.fill(swatchX - 1, swatchY - 1, swatchX + 13, swatchY + 13, 0xFF14110D);
-        graphics.fill(swatchX, swatchY, swatchX + 12, swatchY + 12, 0xFF000000 | selectedColor);
+        graphics.fill(swatchX, swatchY, swatchX + 12, swatchY + 12, swatchArgb);
 
         // Live icon preview next to the Icon picker button
         int iconPreviewX = leftX - 20;
         int iconPreviewY = startY + 96;
         graphics.fill(iconPreviewX - 1, iconPreviewY - 1, iconPreviewX + 17, iconPreviewY + 17, 0xAA14110D);
         IconColorMode mode = StyleRegistry.get(core.settings().styleId).iconColorMode();
-        if (!FabricIconManager.drawIcon(graphics, selectedIconId, iconPreviewX, iconPreviewY, 16, 1.0f, mode)) {
-            graphics.fill(iconPreviewX + 1, iconPreviewY + 1, iconPreviewX + 15, iconPreviewY + 15, 0xFF000000 | selectedColor);
+        if (!FabricIconManager.drawIcon(graphics, selectedIconId, iconPreviewX, iconPreviewY, 16, 1.0f, mode, selectedColor)) {
+            graphics.fill(iconPreviewX + 1, iconPreviewY + 1, iconPreviewX + 15, iconPreviewY + 15, swatchArgb);
             graphics.centeredText(this.font, currentInitial(), iconPreviewX + 8, iconPreviewY + 4, 0xFFFFFFFF);
         }
 

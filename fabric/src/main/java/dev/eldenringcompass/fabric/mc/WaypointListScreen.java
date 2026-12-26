@@ -183,8 +183,9 @@ public final class WaypointListScreen extends Screen {
             // Waypoint PNG icon or fallback color badge with initial
             float alpha = wp.visible() ? 1.0f : 0.4f;
             IconColorMode mode = StyleRegistry.get(core.settings().styleId).iconColorMode();
-            if (!FabricIconManager.drawIcon(graphics, wp.iconId(), leftX, rowY + 2, 18, alpha, mode)) {
-                int badgeColor = wp.visible() ? wp.argbColor() : (0x66000000 | wp.color());
+            if (!FabricIconManager.drawIcon(graphics, wp.iconId(), leftX, rowY + 2, 18, alpha, mode, wp.color())) {
+                int baseArgb = wp.resolveBadgeArgb(StyleRegistry.get(core.settings().styleId).reticleColor());
+                int badgeColor = wp.visible() ? baseArgb : (0x66000000 | (baseArgb & 0x00FFFFFF));
                 graphics.fill(leftX - 1, rowY + 1, leftX + 19, rowY + 21, 0xCC14110D);
                 graphics.fill(leftX, rowY + 2, leftX + 18, rowY + 20, badgeColor);
                 graphics.centeredText(this.font, wp.initial(), leftX + 9, rowY + 7, 0xFFFFFFFF);

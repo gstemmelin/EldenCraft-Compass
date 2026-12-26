@@ -8,6 +8,7 @@ import dev.eldenringcompass.core.style.CompassStyle;
 import dev.eldenringcompass.core.style.StyleRegistry;
 import dev.eldenringcompass.core.waypoint.ElevationDirection;
 import dev.eldenringcompass.core.waypoint.Waypoint;
+import dev.eldenringcompass.core.waypoint.WaypointPalette;
 import dev.eldenringcompass.core.waypoint.WaypointProjection;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -173,7 +174,7 @@ public final class HudEditorScreen extends Screen {
             new WaypointProjection(
                 Waypoint.create(
                     Component.translatable("preview.eldenringcompass.sample_grace").getString(),
-                    0, 80, -100, "minecraft:overworld", 0xD9B45A, "grace", true
+                    0, 80, -100, "minecraft:overworld", WaypointPalette.DEFAULT_STYLE_COLOR, "grace", true
                 ),
                 0.0f, 1.0f, 100.0, 0.0, ElevationDirection.UP, true
             )

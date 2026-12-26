@@ -110,6 +110,7 @@
   "error.eldenringcompass.invalid_coords": "Las coordenadas deben ser números válidos.",
   "error.eldenringcompass.empty_name": "El nombre no puede estar vacío.",
 
+  "color.eldenringcompass.default": "Por defecto",
   "color.eldenringcompass.gold": "Dorado",
   "color.eldenringcompass.crimson": "Carmesí",
   "color.eldenringcompass.azure": "Azul",

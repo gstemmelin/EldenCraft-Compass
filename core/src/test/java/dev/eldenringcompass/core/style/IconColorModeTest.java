@@ -38,4 +38,21 @@ class IconColorModeTest {
         assertTrue(db >= dr);
         assertNotEquals(warmGold, dark);
     }
+
+    @Test
+    void tintsIconsTowardExplicitWaypointColorKeepingTransparencyAndHighlights() {
+        assertEquals(0x00123456, IconColorMode.tintArgb(0x00123456, 0xFF0000));
+
+        int midTone = IconColorMode.tintArgb(0xFF909090, 0x5A9BD9); // azure
+        int mr = (midTone >>> 16) & 0xFF;
+        int mg = (midTone >>> 8) & 0xFF;
+        int mb = midTone & 0xFF;
+        assertEquals(0xFF, (midTone >>> 24) & 0xFF);
+        assertTrue(mb > mr && mb > mg);
+
+        int highlight = IconColorMode.tintArgb(0xFFFFFFFF, 0xC94C4C); // crimson
+        int hr = (highlight >>> 16) & 0xFF;
+        int hg = (highlight >>> 8) & 0xFF;
+        assertTrue(hr > hg);
+    }
 }

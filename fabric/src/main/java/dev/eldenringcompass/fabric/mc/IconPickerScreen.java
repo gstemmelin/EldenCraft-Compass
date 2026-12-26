@@ -5,6 +5,7 @@ import dev.eldenringcompass.core.EldenRingCompassCore;
 import dev.eldenringcompass.core.icon.WaypointIcon;
 import dev.eldenringcompass.core.style.IconColorMode;
 import dev.eldenringcompass.core.style.StyleRegistry;
+import dev.eldenringcompass.core.waypoint.WaypointPalette;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -138,15 +139,18 @@ public final class IconPickerScreen extends Screen {
             if (isInitial) {
                 int bx = cx + CELL_SIZE / 2 - 10;
                 int by = cy + CELL_SIZE / 2 - 10;
+                int badgeRgb = (fallbackColor == WaypointPalette.DEFAULT_STYLE_COLOR)
+                    ? StyleRegistry.get(core.settings().styleId).reticleColor()
+                    : (0xFF000000 | fallbackColor);
                 graphics.fill(bx - 1, by - 1, bx + 21, by + 21, 0xCC14110D);
-                graphics.fill(bx, by, bx + 20, by + 20, 0xFF000000 | fallbackColor);
+                graphics.fill(bx, by, bx + 20, by + 20, badgeRgb);
                 graphics.centeredText(this.font, fallbackInitial, cx + CELL_SIZE / 2, by + 6, 0xFFFFFFFF);
                 if (hovered) {
                     hoveredCaption = Component.translatable("field.eldenringcompass.icon_initial").getString();
                 }
             } else {
                 IconColorMode mode = StyleRegistry.get(core.settings().styleId).iconColorMode();
-                FabricIconManager.drawIcon(graphics, icon.id(), cx + 10, cy + 10, 24, 1.0f, mode);
+                FabricIconManager.drawIcon(graphics, icon.id(), cx + 10, cy + 10, 24, 1.0f, mode, fallbackColor);
                 if (hovered) {
                     hoveredCaption = iconDisplayLabel(icon);
                 }

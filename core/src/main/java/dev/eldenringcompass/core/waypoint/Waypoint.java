@@ -19,7 +19,7 @@ public record Waypoint(
     boolean deathWaypoint
 ) {
     public static final String DEATH_ICON_ID = "skull";
-    public static final int DEATH_COLOR_RGB = 0xC94C4C;
+    public static final int DEATH_COLOR_RGB = WaypointPalette.DEFAULT_STYLE_COLOR;
 
     public Waypoint(
         String id,
@@ -39,8 +39,12 @@ public record Waypoint(
         id = (id == null || id.isBlank()) ? UUID.randomUUID().toString() : id;
         name = (name == null || name.isBlank()) ? "Waypoint" : name.trim();
         dimension = (dimension == null || dimension.isBlank()) ? "minecraft:overworld" : dimension;
-        color = color & 0x00FFFFFF;
+        color = (color == WaypointPalette.DEFAULT_STYLE_COLOR) ? WaypointPalette.DEFAULT_STYLE_COLOR : (color & 0x00FFFFFF);
         iconId = iconId == null ? "" : iconId.trim();
+    }
+
+    public boolean usesDefaultColor() {
+        return color == WaypointPalette.DEFAULT_STYLE_COLOR;
     }
 
     public static Waypoint create(
@@ -89,7 +93,15 @@ public record Waypoint(
     }
 
     public int argbColor() {
-        return 0xFF000000 | (color & 0x00FFFFFF);
+        return usesDefaultColor() ? 0xFFD9B45A : (0xFF000000 | (color & 0x00FFFFFF));
+    }
+
+    /**
+     * Resolves the ARGB color for badge/initial rendering, falling back to the active
+     * compass style accent color when the waypoint uses {@code Default}.
+     */
+    public int resolveBadgeArgb(int styleFallbackArgb) {
+        return usesDefaultColor() ? (0xFF000000 | (styleFallbackArgb & 0x00FFFFFF)) : (0xFF000000 | (color & 0x00FFFFFF));
     }
 
     public Waypoint updated(

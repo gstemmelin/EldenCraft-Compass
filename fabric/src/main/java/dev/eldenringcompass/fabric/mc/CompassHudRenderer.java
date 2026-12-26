@@ -378,7 +378,7 @@ public final class CompassHudRenderer implements HudElement {
         int barCenterY = y + height / 2;
         for (WaypointProjection proj : projections) {
             float fade = proj.fade() * opacity;
-            int badgeColor = CompassMath.withAlpha(proj.waypoint().argbColor(), fade);
+            int badgeColor = CompassMath.withAlpha(proj.waypoint().resolveBadgeArgb(style.reticleColor()), fade);
             int outlineColor = CompassMath.withAlpha(style.badgeOutlineColor(), fade);
             int letterColor = CompassMath.withAlpha(0xFFFFFFFF, fade);
             if ((badgeColor >>> 24) < MIN_VISIBLE_TEXT_ALPHA) {
@@ -402,7 +402,10 @@ public final class CompassHudRenderer implements HudElement {
                     graphics.fill(wx - halfIcon - 1, top - 1, wx + halfIcon + 1, bottom + 1, CompassMath.withAlpha(style.badgeOutlineColor(), fade * 0.65f));
                     graphics.outline(wx - halfIcon - 1, top - 1, iconSize + 2, iconSize + 2, halo);
                 }
-                drewIcon = FabricIconManager.drawIcon(graphics, iconId, wx - halfIcon, top, iconSize, fade, style.iconColorMode());
+                drewIcon = FabricIconManager.drawIcon(
+                    graphics, iconId, wx - halfIcon, top, iconSize, fade,
+                    style.iconColorMode(), proj.waypoint().color()
+                );
             }
 
             if (!drewIcon) {
