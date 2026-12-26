@@ -8,18 +8,29 @@ El proyecto está diseñado para que **el núcleo (`core/`) no dependa de Fabric
 
 ```text
 EldenRingCompass/
-├── core/                         # Java 25 puro (0 imports de Fabric/MC/LWJGL/SLF4J)
+├── core/                         # Java 17 puro (0 imports de Fabric/MC/LWJGL/SLF4J)
 │   ├── compass/                  # Ángulos, FOV, proyección, fade, contraste de color
 │   ├── waypoint/                 # Modelo, paleta (Default + 8 colores), storage JSON, muerte/auto-borrado
 │   ├── style/                    # CompassStyle, OrnamentMode, IconColorMode (tinte/escala grises), StyleRegistry
 │   ├── config/                   # HudAnchor (9 puntos), HudRect, CompassSettings
 │   ├── icon/                     # WaypointIcon, IconSource, IconRegistry
 │   └── platform/                 # Interfaces: ModLogger, PlatformPaths, WorldContext
-└── fabric/                       # Capa Fabric + Minecraft 26.2
-    ├── EldenRingCompassClient    # Entrypoint ClientModInitializer
-    ├── platform/                 # Implementación Fabric de ModLogger y PlatformPaths
-    ├── compat/modmenu/           # Integración opcional con Mod Menu
-    └── mc/                       # Clases dependientes de la versión de Minecraft
+├── fabric/                       # Capa Fabric + Minecraft 26.2 (y recursos assets/ compartidos)
+│   ├── EldenRingCompassClient    # Entrypoint ClientModInitializer
+│   ├── platform/                 # Implementación Fabric de ModLogger y PlatformPaths
+│   ├── compat/modmenu/           # Integración opcional con Mod Menu
+│   └── mc/                       # Clases dependientes de la versión de Minecraft
+└── ports/                        # Ports standalone (NeoForge, Forge, Fabric 1.21.1 y 1.20.1)
+    ├── neoforge-26.2/            # ModDevGradle 2.0.151 (Java 25)
+    ├── forge-26.2/               # ForgeGradle 7 (EventBus 7, Java 25)
+    ├── mc1211-ui/                # UI/pantallas compartidas MC 1.21.1 (Java 21)
+    ├── fabric-1.21.1/            # Loom remap (Java 21)
+    ├── neoforge-1.21.1/          # ModDevGradle 2.0.151 (Java 21)
+    ├── forge-1.21.1/             # ForgeGradle 7 (Java 21)
+    ├── mc1201-ui/                # UI/pantallas compartidas MC 1.20.1 (Java 17)
+    ├── fabric-1.20.1/            # Loom remap (Java 17)
+    ├── neoforge-1.20.1/          # Compilado con Forge 47.4.32 (API-compatible NeoForge 47.1.x, Java 17)
+    └── forge-1.20.1/             # ForgeGradle 7 + renamer SRG (Java 17)
 ```
 
 ### Auditoría verificada (Fabric 26.2)

@@ -36,8 +36,8 @@ class WaypointManagerTest {
         reloaded.syncWorld("sp_Mundo Prueba");
 
         assertEquals(1, reloaded.listForDimension("minecraft:overworld").size());
-        assertEquals("Árbol Áureo", reloaded.listForDimension("minecraft:overworld").getFirst().name());
-        assertEquals("Á", reloaded.listForDimension("minecraft:overworld").getFirst().initial());
+        assertEquals("Árbol Áureo", reloaded.listForDimension("minecraft:overworld").get(0).name());
+        assertEquals("Á", reloaded.listForDimension("minecraft:overworld").get(0).initial());
         assertEquals(1, reloaded.listForDimension("minecraft:the_nether").size());
 
         // Different world must be isolated
@@ -111,6 +111,6 @@ class WaypointManagerTest {
         assertEquals(1, manager.removeDeathWaypointsAtBlock("minecraft:overworld", 10, 64, -20));
         List<Waypoint> remaining = manager.listForDimension("minecraft:overworld");
         assertEquals(1, remaining.size());
-        assertEquals("Jefe", remaining.getFirst().name());
+        assertEquals("Jefe", remaining.get(0).name());
     }
 }

@@ -36,6 +36,6 @@ class EldenRingCompassCoreTest {
         assertEquals(base.resolve("icons"), core.paths().externalIconsDir());
         assertEquals(base.resolve("waypoints"), core.paths().waypointsDir());
         assertEquals(1, messages.size());
-        assertTrue(messages.getFirst().contains(EldenRingCompassCore.MOD_NAME));
+        assertTrue(messages.get(0).contains(EldenRingCompassCore.MOD_NAME));
     }
 }

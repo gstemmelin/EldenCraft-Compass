@@ -1,0 +1,74 @@
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.151'
+}
+
+group = property('group')
+version = property('version')
+
+base {
+	archivesName = "${mod_id}-neoforge-${minecraft_version}"
+}
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+	mavenCentral()
+}
+
+neoForge {
+	version = property('neoforge_version')
+
+	runs {
+		client {
+			client()
+		}
+	}
+
+	mods {
+		"${mod_id}" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	implementation project(':core')
+}
+
+sourceSets.main.java {
+	srcDir '../mc1211-ui/src'
+}
+
+sourceSets.main.resources {
+	srcDir '../../fabric/src/main/resources'
+	exclude 'fabric.mod.json'
+}
+
+tasks.named('processResources', ProcessResources) {
+	def props = [
+		mod_id: mod_id,
+		mod_name: mod_name,
+		version: version,
+		minecraft_version: minecraft_version
+	]
+	inputs.properties(props)
+	filesMatching('META-INF/neoforge.mods.toml') {
+		expand(props)
+	}
+}
+
+tasks.named('jar', Jar) {
+	dependsOn project(':core').tasks.named('classes')
+	from(project(':core').sourceSets.main.output)
+	from('../../LICENSE') {
+		rename { "${it}_${mod_id}" }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}

@@ -1,6 +1,6 @@
 # EldenCraft Compass
 
-**Autor:** `gstemmelin` · **Licencia:** MIT · **Plataforma actual:** Minecraft `26.2` (Fabric, solo cliente)
+**Autor:** `gstemmelin` · **Licencia:** MIT · **Plataformas:** Minecraft `26.2`, `1.21.1` y `1.20.1` en **Fabric, NeoForge y Forge** (solo cliente)
 
 Compás HUD personalizable inspirado en *Elden Ring*, con waypoints por mundo/dimensión, iconos adaptativos al estilo y color, marcador automático de muerte, editor visual del HUD y arquitectura lista para migrar a otros loaders y versiones.
 
@@ -29,23 +29,46 @@ Compás HUD personalizable inspirado en *Elden Ring*, con waypoints por mundo/di
 
 *(Los grados de rotación se activan/desactivan desde **`O` → Visualización → Grados**).*
 
+## JARs compilados (9 combinaciones)
+
+Todos los JARs finales (independientes, con `:core` y los recursos empaquetados) se encuentran en `releases/`:
+
+| Minecraft | Loader | Java | Archivo en `releases/` | Versión objetivo |
+|---|---|---|---|---|
+| `26.2` | Fabric | 25 | `eldenringcompass-fabric-26.2-0.1.0.jar` | Fabric Loader `>=0.20.1`, Fabric API `0.161.2+26.2`, Mod Menu `20.0.5` (opcional) |
+| `26.2` | NeoForge | 25 | `eldenringcompass-neoforge-26.2-0.1.0.jar` | NeoForge `>=26.2` (compilado con `26.2.0.95`) |
+| `26.2` | Forge | 25 | `eldenringcompass-forge-26.2-0.1.0.jar` | Forge `>=65` (compilado con `26.2-65.1.10`) |
+| `1.21.1` | Fabric | 21 | `eldenringcompass-fabric-1.21.1-0.1.0.jar` | Fabric Loader `>=0.20.1`, Fabric API `0.116.19+1.21.1`, Mod Menu `11.0.5` (opcional) |
+| `1.21.1` | NeoForge | 21 | `eldenringcompass-neoforge-1.21.1-0.1.0.jar` | NeoForge `>=21.1` (compilado con `21.1.268`) |
+| `1.21.1` | Forge | 21 | `eldenringcompass-forge-1.21.1-0.1.0.jar` | Forge `>=52` (compilado con `1.21.1-52.1.22`) |
+| `1.20.1` | Fabric | 17 | `eldenringcompass-fabric-1.20.1-0.1.0.jar` | Fabric Loader `>=0.20.1`, Fabric API `0.92.13+1.20.1`, Mod Menu `7.2.2` (opcional) |
+| `1.20.1` | NeoForge* | 17 | `eldenringcompass-neoforge-1.20.1-0.1.0.jar` | NeoForge `1.20.1` (`47.1.x`+, API-compatible con Forge `47.x`) |
+| `1.20.1` | Forge | 17 | `eldenringcompass-forge-1.20.1-0.1.0.jar` | Forge `>=47` (compilado con `47.4.32`, remapeado a SRG) |
+
+*\*Nota: `neoforge-1.20.1` se compiló contra `net.minecraftforge:forge:1.20.1-47.4.32`, ya que NeoForge `1.20.1` (`47.1.106`) mantiene compatibilidad de API con Forge `47.x` (su `META-INF/mods.toml` declara `versionRange="[47.1,)"`).*
+
 ## Requisitos para compilar y ejecutar
 
-- **JDK 25** (p. ej. Eclipse Temurin 25)
-- Gradle wrapper incluido (`9.9.4`)
+- **Daemon de Gradle**: **JDK 25** (requerido por Fabric Loom `1.20.2`, incluso al compilar ports `1.21.1` y `1.20.1`; Gradle usa automáticamente Toolchains **JDK 21 / JDK 17** para compilar esos targets).
+- **Núcleo compartido (`core/`)**: Java **17** puro (compatible con `1.20.1`, `1.21.1` y `26.2`).
+- Gradle wrapper incluido (`9.9.4`).
 
 ```powershell
-# Compilar y ejecutar tests unitarios
+# Compilar y ejecutar tests unitarios + Fabric 26.2
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot"
 .\gradlew.bat build
 
-# Compilar y abrir Minecraft 26.2 en desarrollo
+# Compilar y abrir Minecraft 26.2 (Fabric) en desarrollo
 .\gradlew.bat build :fabric:runClient
-```
 
-El JAR final compilado (independiente, sin librerías extra) se genera en:
-`fabric/build/libs/eldenringcompass-fabric-0.1.0.jar`
+# Compilar cualquier port (ejemplo: NeoForge 1.21.1)
+.\gradlew.bat -p ports\neoforge-1.21.1 build
+```
 
 ## Estructura y migración
 
-Consulta [MIGRACION.md](MIGRACION.md) para la arquitectura `core/` + `fabric/` y los pasos detallados para portar a **Minecraft 26.3+ (SDL3)**, **1.21.x**, **NeoForge** o **Forge**.
+- `core/`: lógica común Java 17 (0 imports de loader/Minecraft/LWJGL).
+- `fabric/`: implementación principal para Fabric `26.2` y recursos compartidos (`assets/`).
+- `ports/`: proyectos standalone para `neoforge-26.2`, `forge-26.2`, `fabric-1.21.1`, `neoforge-1.21.1`, `forge-1.21.1`, `fabric-1.20.1`, `neoforge-1.20.1` y `forge-1.20.1`, con UI compartida en `ports/mc1211-ui/` y `ports/mc1201-ui/`.
+
+Consulta [MIGRACION.md](MIGRACION.md) para los detalles de arquitectura y pasos para futuras versiones (como **Minecraft 26.3+ / SDL3**).

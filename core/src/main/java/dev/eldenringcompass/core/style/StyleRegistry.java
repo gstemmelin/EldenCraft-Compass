@@ -123,6 +123,6 @@ public final class StyleRegistry {
                 return list.get((i + 1) % list.size());
             }
         }
-        return list.getFirst();
+        return list.get(0);
     }
 }

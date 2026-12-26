@@ -1,0 +1,70 @@
+plugins {
+	id 'java'
+	id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+}
+
+group = property('group')
+version = property('version')
+
+base {
+	archivesName = "${mod_id}-forge-${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+	minecraft.mavenizer(it)
+	maven fg.forgeMaven
+	maven fg.minecraftLibsMaven
+	mavenCentral()
+}
+
+minecraft {
+	mappings channel: 'official', version: '1.21.1'
+	runs {
+		configureEach {
+			workingDir = layout.projectDirectory.dir('run')
+		}
+		register('client')
+	}
+}
+
+dependencies {
+	implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
+	implementation project(':core')
+}
+
+sourceSets.main.java {
+	srcDir '../mc1211-ui/src'
+}
+
+sourceSets.main.resources {
+	srcDir '../../fabric/src/main/resources'
+	exclude 'fabric.mod.json'
+}
+
+tasks.named('processResources', ProcessResources) {
+	def props = [
+		mod_id: mod_id,
+		mod_name: mod_name,
+		version: version,
+		minecraft_version: minecraft_version
+	]
+	inputs.properties(props)
+	filesMatching('META-INF/mods.toml') {
+		expand(props)
+	}
+}
+
+tasks.named('jar', Jar) {
+	dependsOn project(':core').tasks.named('classes')
+	from(project(':core').sourceSets.main.output)
+	from('../../LICENSE') {
+		rename { "${it}_${mod_id}" }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}

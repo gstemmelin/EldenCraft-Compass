@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${version}",
+	"name": "${mod_name}",
+	"description": "A customizable, Elden Ring-inspired client-side HUD compass with dynamic styles, an interactive layout editor, per-world waypoints, adaptive icons, and automatic death markers.",
+	"authors": [
+		"gstemmelin"
+	],
+	"license": "MIT",
+	"icon": "assets/eldenringcompass/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.eldenringcompass.fabric1201.EldenCraftCompassFabric"
+		],
+		"modmenu": [
+			"dev.eldenringcompass.fabric1201.ModMenuIntegration"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=17",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

@@ -1,8 +1,12 @@
 # Gradle
 .gradle/
+**/.gradle/
 build/
 **/build/
 !gradle/wrapper/gradle-wrapper.jar
+
+# Built release JARs (reproducible from source)
+releases/
 
 # IDEs
 .idea/

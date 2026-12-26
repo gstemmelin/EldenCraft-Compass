@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+clientSideOnly=true
+
+[[mods]]
+modId="${mod_id}"
+version="${version}"
+displayName="${mod_name}"
+authors="gstemmelin"
+logoFile="assets/eldenringcompass/icon.png"
+displayTest="IGNORE_ALL_VERSION"
+description='''A customizable, Elden Ring-inspired client-side HUD compass with dynamic styles, an interactive layout editor, per-world waypoints, adaptive icons, and automatic death markers.'''
+
+[[dependencies.${mod_id}]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="CLIENT"
