@@ -76,4 +76,32 @@ class HudAnchorTest {
         assertEquals(HudAnchor.TOP_CENTER, loaded.anchor);
         assertEquals(HudAnchor.BOTTOM_CENTER, snapshot.anchor);
     }
+
+    @Test
+    void savingGeneralOptionsPreservesHudLayoutAndStyle() {
+        CompassSettings staleConfigDraft = new CompassSettings();
+        staleConfigDraft.showHeadingDegrees = false;
+
+        CompassSettings liveSettings = new CompassSettings();
+        liveSettings.width = 360;
+        liveSettings.height = 28;
+        liveSettings.scale = 1.4f;
+        liveSettings.opacity = 0.8f;
+        liveSettings.anchor = HudAnchor.BOTTOM_RIGHT;
+        liveSettings.offsetX = -12;
+        liveSettings.offsetY = -16;
+        liveSettings.styleId = "dark";
+
+        liveSettings.copyGeneralOptionsFrom(staleConfigDraft);
+
+        assertEquals(false, liveSettings.showHeadingDegrees);
+        assertEquals(360, liveSettings.width);
+        assertEquals(28, liveSettings.height);
+        assertEquals(1.4f, liveSettings.scale, 1e-5f);
+        assertEquals(0.8f, liveSettings.opacity, 1e-5f);
+        assertEquals(HudAnchor.BOTTOM_RIGHT, liveSettings.anchor);
+        assertEquals(-12, liveSettings.offsetX);
+        assertEquals(-16, liveSettings.offsetY);
+        assertEquals("dark", liveSettings.styleId);
+    }
 }

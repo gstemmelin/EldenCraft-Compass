@@ -99,7 +99,7 @@ public final class HudEditorScreen extends Screen {
             Component.translatable("gui.eldenringcompass.save"),
             btn -> {
                 applyNumericFields();
-                core.settings().copyFrom(draft);
+                core.settings().copyLayoutFrom(draft);
                 core.saveSettings();
                 onClose();
             }

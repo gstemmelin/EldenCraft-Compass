@@ -15,6 +15,7 @@ public final class ConfigScreen extends Screen {
     private final Screen parent;
     private final EldenRingCompassCore core;
     private final CompassSettings draft;
+    private boolean resetAllPending = false;
 
     private EditBox thresholdBox;
 
@@ -28,6 +29,12 @@ public final class ConfigScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
+        if (!resetAllPending) {
+            // Keep draft synced if a child screen (e.g. WaypointListScreen) toggled degrees
+            draft.showHeadingDegrees = core.settings().showHeadingDegrees;
+            draft.styleId = core.settings().styleId;
+            draft.copyLayoutFrom(core.settings());
+        }
         int centerX = this.width / 2;
         int colGap = 8;
         int colW = 148;
@@ -89,6 +96,7 @@ public final class ConfigScreen extends Screen {
             Component.translatable("gui.eldenringcompass.reset"),
             btn -> {
                 draft.resetAll();
+                resetAllPending = true;
                 init();
             }
         ).bounds(leftX, y, 88, 20).build());
@@ -133,7 +141,14 @@ public final class ConfigScreen extends Screen {
             draft.elevationThreshold = val;
         } catch (NumberFormatException ignored) {}
         draft.sanitize();
-        core.settings().copyFrom(draft);
+        if (resetAllPending) {
+            core.settings().copyFrom(draft);
+            resetAllPending = false;
+        } else {
+            // Only overwrite the options owned by ConfigScreen so layout and style
+            // edits saved inside child screens (HUD Editor / Styles) are never lost.
+            core.settings().copyGeneralOptionsFrom(draft);
+        }
         core.saveSettings();
     }
 

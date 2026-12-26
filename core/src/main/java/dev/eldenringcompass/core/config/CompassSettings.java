@@ -113,6 +113,17 @@ public final class CompassSettings {
     }
 
     public void copyFrom(CompassSettings other) {
+        copyGeneralOptionsFrom(other);
+        this.styleId = other.styleId;
+        copyLayoutFrom(other);
+        sanitize();
+    }
+
+    /**
+     * Copies only general display/behavior toggles so saving them cannot clobber
+     * layout or style edits made in child screens.
+     */
+    public void copyGeneralOptionsFrom(CompassSettings other) {
         this.showCompass = other.showCompass;
         this.showHeadingDegrees = other.showHeadingDegrees;
         this.showTicks = other.showTicks;
@@ -121,7 +132,13 @@ public final class CompassSettings {
         this.showArrows = other.showArrows;
         this.elevationThreshold = other.elevationThreshold;
         this.focusAngleDegrees = other.focusAngleDegrees;
-        this.styleId = other.styleId;
+        sanitize();
+    }
+
+    /**
+     * Copies only HUD anchor, position, size, scale, and opacity fields.
+     */
+    public void copyLayoutFrom(CompassSettings other) {
         this.anchor = other.anchor;
         this.offsetX = other.offsetX;
         this.offsetY = other.offsetY;
