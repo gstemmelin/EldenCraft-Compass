@@ -21,6 +21,15 @@
   "screen.eldenringcompass.no_waypoints": "No waypoints in this dimension yet.",
   "screen.eldenringcompass.wp_new": "New Waypoint",
   "screen.eldenringcompass.wp_edit": "Edit Waypoint",
+  "screen.eldenringcompass.styles_title": "Compass Styles",
+  "screen.eldenringcompass.styles_preview": "Live preview",
+
+  "style.eldenringcompass.gray": "Gray",
+  "style.eldenringcompass.gold": "Gold",
+  "style.eldenringcompass.dark": "Dark",
+
+  "preview.eldenringcompass.sample_grace": "Grace",
+  "preview.eldenringcompass.sample_cave": "Cave",
 
   "field.eldenringcompass.name": "Name",
   "field.eldenringcompass.color_value": "Color: %s",
@@ -28,7 +37,8 @@
   "field.eldenringcompass.visible_off": "Visible: OFF",
   "field.eldenringcompass.icon_placeholder": "Icon: Initial (Stage 6)",
 
-  "gui.eldenringcompass.new_waypoint": "+ New Waypoint",
+  "gui.eldenringcompass.new_waypoint": "+ New",
+  "gui.eldenringcompass.styles": "Styles",
   "gui.eldenringcompass.degrees_on": "Degrees: ON",
   "gui.eldenringcompass.degrees_off": "Degrees: OFF",
   "gui.eldenringcompass.close": "Close",

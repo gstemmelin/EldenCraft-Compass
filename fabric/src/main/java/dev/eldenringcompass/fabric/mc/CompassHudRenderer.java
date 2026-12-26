@@ -5,6 +5,9 @@ import dev.eldenringcompass.core.compass.CompassLayout;
 import dev.eldenringcompass.core.compass.CompassLayoutCalculator;
 import dev.eldenringcompass.core.compass.CompassMath;
 import dev.eldenringcompass.core.config.CompassSettings;
+import dev.eldenringcompass.core.style.CompassStyle;
+import dev.eldenringcompass.core.style.OrnamentMode;
+import dev.eldenringcompass.core.style.StyleRegistry;
 import dev.eldenringcompass.core.waypoint.ElevationDirection;
 import dev.eldenringcompass.core.waypoint.WaypointProjection;
 import dev.eldenringcompass.fabric.EldenRingCompassClient;
@@ -20,30 +23,15 @@ import org.joml.Matrix3x2fStack;
 import java.util.List;
 
 /**
- * Minecraft 26.2 HUD renderer for the compass bar, degree ticks, waypoint markers,
- * elevation arrows, and focused waypoint label.
+ * Minecraft 26.2 HUD renderer for the compass bar, styled by {@link CompassStyle}.
  * Isolates all {@link GuiGraphicsExtractor} and {@link Minecraft} rendering calls.
  */
 public final class CompassHudRenderer implements HudElement {
-    private static final int DEFAULT_WIDTH = 260;
-    private static final int DEFAULT_HEIGHT = 20;
-    private static final int DEFAULT_TOP_MARGIN = 8;
+    public static final int DEFAULT_WIDTH = 260;
+    public static final int DEFAULT_HEIGHT = 20;
+    public static final int DEFAULT_TOP_MARGIN = 8;
     private static final int FADE_SEGMENTS = 16;
     private static final int MIN_VISIBLE_TEXT_ALPHA = 12;
-
-    // Temporary Elden Ring-inspired palette (replaced by pluggable CompassStyle in Stage 4)
-    private static final int BG_COLOR = 0x88100E0B;
-    private static final int BORDER_COLOR = 0xAA9E824D;
-    private static final int MAJOR_TEXT_COLOR = 0xFFEBD9B4;
-    private static final int MINOR_TEXT_COLOR = 0xFFB8A98A;
-    private static final int MAJOR_TICK_COLOR = 0xFFD4B77A;
-    private static final int MEDIUM_TICK_COLOR = 0x99A38F68;
-    private static final int MINOR_TICK_COLOR = 0x55857659;
-    private static final int RETICLE_COLOR = 0xFFE3C57E;
-    private static final int HEADING_COLOR = 0xFFD9C7A3;
-    private static final int ARROW_COLOR = 0xFFEBD9B4;
-    private static final int WAYPOINT_LABEL_COLOR = 0xFFF3E6C8;
-    private static final int BADGE_OUTLINE_DARK = 0xDD14110D;
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -70,15 +58,6 @@ public final class CompassHudRenderer implements HudElement {
         int barHeight = DEFAULT_HEIGHT;
         int x = (graphics.guiWidth() - barWidth) / 2;
         int y = DEFAULT_TOP_MARGIN;
-        int centerX = x + barWidth / 2;
-
-        CompassLayout layout = CompassLayoutCalculator.calculate(
-            playerYaw,
-            barWidth,
-            CompassLayoutCalculator.DEFAULT_FOV_DEGREES,
-            CompassLayoutCalculator.DEFAULT_FADE_FRACTION,
-            settings.showTicks
-        );
 
         List<WaypointProjection> projections = core.waypoints().projectVisible(
             dimension,
@@ -93,36 +72,77 @@ public final class CompassHudRenderer implements HudElement {
             settings.focusAngleDegrees
         );
 
-        drawFadingBackdrop(graphics, x, y, barWidth, barHeight);
-        drawCenterReticle(graphics, centerX, y, barHeight);
+        CompassStyle style = StyleRegistry.get(settings.styleId);
+        renderBar(graphics, mc.font, style, x, y, barWidth, barHeight, playerYaw, projections, settings, 1.0f);
+    }
 
-        graphics.enableScissor(x, y - 6, x + barWidth, y + barHeight + 6);
+    /**
+     * Reusable compass bar renderer shared between the live HUD, Style Selector preview,
+     * and the Stage 5 HUD editor.
+     */
+    public static void renderBar(
+        GuiGraphicsExtractor graphics,
+        Font font,
+        CompassStyle style,
+        int x,
+        int y,
+        int width,
+        int height,
+        double playerYaw,
+        List<WaypointProjection> projections,
+        CompassSettings settings,
+        float opacity
+    ) {
+        float safeOpacity = Math.max(0.0f, Math.min(1.0f, opacity));
+        if (safeOpacity <= 0.01f) {
+            return;
+        }
+        int centerX = x + width / 2;
+
+        CompassLayout layout = CompassLayoutCalculator.calculate(
+            playerYaw,
+            width,
+            CompassLayoutCalculator.DEFAULT_FOV_DEGREES,
+            CompassLayoutCalculator.DEFAULT_FADE_FRACTION,
+            settings.showTicks
+        );
+
+        drawFadingBackdrop(graphics, style, x, y, width, height, safeOpacity);
+        drawCenterReticle(graphics, style, centerX, y, height, safeOpacity);
+
+        graphics.enableScissor(x, y - 6, x + width, y + height + 6);
         try {
-            drawTicks(graphics, layout, centerX, y + barHeight);
-            drawCardinals(graphics, mc.font, layout, centerX, y, barHeight);
-            drawWaypoints(graphics, mc.font, projections, centerX, y, barHeight, settings.showArrows);
+            drawTicks(graphics, style, layout, centerX, y + height, safeOpacity);
+            drawCardinals(graphics, font, style, layout, centerX, y, height, safeOpacity);
+            drawWaypoints(graphics, font, style, projections, centerX, y, height, settings.showArrows, safeOpacity);
         } finally {
             graphics.disableScissor();
         }
 
-        int labelY = y + barHeight + 3;
+        int labelY = y + height + 3;
         if (settings.showHeadingDegrees) {
-            drawHeadingDegrees(graphics, mc.font, layout.headingDegrees(), centerX, labelY);
+            drawHeadingDegrees(graphics, font, style, layout.headingDegrees(), centerX, labelY, safeOpacity);
             labelY += 9;
         }
 
-        drawFocusedWaypointLabel(graphics, mc.font, projections, centerX, labelY, settings);
+        drawFocusedWaypointLabel(graphics, font, style, projections, centerX, labelY, settings, safeOpacity);
     }
 
-    private void drawFadingBackdrop(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+    private static void drawFadingBackdrop(
+        GuiGraphicsExtractor graphics,
+        CompassStyle style,
+        int x,
+        int y,
+        int width,
+        int height,
+        float opacity
+    ) {
         int fadeWidth = Math.max(1, (int) Math.round(width * CompassLayoutCalculator.DEFAULT_FADE_FRACTION));
         int middleStart = x + fadeWidth;
         int middleEnd = x + width - fadeWidth;
 
         if (middleEnd > middleStart) {
-            graphics.fill(middleStart, y, middleEnd, y + height, BG_COLOR);
-            graphics.fill(middleStart, y, middleEnd, y + 1, BORDER_COLOR);
-            graphics.fill(middleStart, y + height - 1, middleEnd, y + height, BORDER_COLOR);
+            drawBackdropSegment(graphics, style, middleStart, middleEnd, y, height, opacity);
         }
 
         for (int i = 0; i < FADE_SEGMENTS; i++) {
@@ -132,31 +152,108 @@ public final class CompassHudRenderer implements HudElement {
                 continue;
             }
             float t = (i + 0.5f) / FADE_SEGMENTS;
-            float eased = t * t * (3.0f - 2.0f * t);
-            int bg = CompassMath.withAlpha(BG_COLOR, eased);
-            int border = CompassMath.withAlpha(BORDER_COLOR, eased);
+            float eased = t * t * (3.0f - 2.0f * t) * opacity;
 
-            int lx0 = x + segStartOffset;
-            int lx1 = x + segEndOffset;
-            graphics.fill(lx0, y, lx1, y + height, bg);
-            graphics.fill(lx0, y, lx1, y + 1, border);
-            graphics.fill(lx0, y + height - 1, lx1, y + height, border);
+            // Left edge
+            drawBackdropSegment(graphics, style, x + segStartOffset, x + segEndOffset, y, height, eased);
+            // Right edge
+            drawBackdropSegment(graphics, style, x + width - segEndOffset, x + width - segStartOffset, y, height, eased);
+        }
 
-            int rx0 = x + width - segEndOffset;
-            int rx1 = x + width - segStartOffset;
-            graphics.fill(rx0, y, rx1, y + height, bg);
-            graphics.fill(rx0, y, rx1, y + 1, border);
-            graphics.fill(rx0, y + height - 1, rx1, y + height, border);
+        // Subtle ornate filigree caps on the Dorado (Elden Ring) style
+        if (style.ornamentMode() == OrnamentMode.ORNATE) {
+            int accent = CompassMath.withAlpha(style.borderAccentColor(), opacity * 0.85f);
+            int center = x + width / 2;
+            // Delicate inner horizontal highlight bar
+            int innerSpan = Math.max(12, width / 3);
+            graphics.fill(center - innerSpan, y + 2, center + innerSpan, y + 3, CompassMath.withAlpha(style.borderAccentColor(), opacity * 0.25f));
+            // Small flanking diamond pips next to the center reticle
+            graphics.fill(center - 16, y - 1, center - 15, y, accent);
+            graphics.fill(center + 15, y - 1, center + 16, y, accent);
+            graphics.fill(center - 24, y - 1, center - 22, y, CompassMath.withAlpha(style.borderAccentColor(), opacity * 0.45f));
+            graphics.fill(center + 22, y - 1, center + 24, y, CompassMath.withAlpha(style.borderAccentColor(), opacity * 0.45f));
         }
     }
 
-    private void drawCenterReticle(GuiGraphicsExtractor graphics, int centerX, int y, int height) {
-        graphics.fill(centerX - 1, y - 2, centerX + 2, y - 1, RETICLE_COLOR);
-        graphics.fill(centerX, y - 3, centerX + 1, y + 1, RETICLE_COLOR);
-        graphics.fill(centerX, y + height - 3, centerX + 1, y + height + 1, RETICLE_COLOR);
+    private static void drawBackdropSegment(
+        GuiGraphicsExtractor graphics,
+        CompassStyle style,
+        int x0,
+        int x1,
+        int y,
+        int height,
+        float alphaFactor
+    ) {
+        int bg = CompassMath.withAlpha(style.backgroundColor(), alphaFactor);
+        int topBorder = CompassMath.withAlpha(style.borderColor(), alphaFactor);
+        int highlight = CompassMath.withAlpha(style.backgroundHighlightColor(), alphaFactor);
+
+        graphics.fill(x0, y, x1, y + height, bg);
+
+        switch (style.ornamentMode()) {
+            case VANILLA -> {
+                // Classic Minecraft light-top / dark-bottom beveled panel
+                int bottomShadow = CompassMath.withAlpha(style.borderAccentColor(), alphaFactor);
+                graphics.fill(x0, y, x1, y + 1, topBorder);
+                graphics.fill(x0, y + 1, x1, y + 2, highlight);
+                graphics.fill(x0, y + height - 1, x1, y + height, bottomShadow);
+            }
+            case ORNATE -> {
+                // Fine gold hairline borders with faint inner top sheen
+                graphics.fill(x0, y, x1, y + 1, topBorder);
+                graphics.fill(x0, y + height - 1, x1, y + height, topBorder);
+                if ((highlight >>> 24) > 0) {
+                    graphics.fill(x0, y + 1, x1, y + 2, highlight);
+                }
+            }
+            case MINIMAL -> {
+                // Sleek ultra-subtle bottom hairline only
+                graphics.fill(x0, y + height - 1, x1, y + height, topBorder);
+            }
+        }
     }
 
-    private void drawTicks(GuiGraphicsExtractor graphics, CompassLayout layout, int centerX, int bottomY) {
+    private static void drawCenterReticle(
+        GuiGraphicsExtractor graphics,
+        CompassStyle style,
+        int centerX,
+        int y,
+        int height,
+        float opacity
+    ) {
+        int color = CompassMath.withAlpha(style.reticleColor(), opacity);
+        switch (style.ornamentMode()) {
+            case VANILLA -> {
+                graphics.fill(centerX - 1, y - 2, centerX + 2, y, color);
+                graphics.fill(centerX, y, centerX + 1, y + 2, color);
+                graphics.fill(centerX, y + height - 2, centerX + 1, y + height + 1, color);
+            }
+            case ORNATE -> {
+                // Small Elden Ring diamond needle above + crisp bottom pip
+                int accent = CompassMath.withAlpha(style.borderAccentColor(), opacity);
+                graphics.fill(centerX, y - 4, centerX + 1, y - 3, accent);
+                graphics.fill(centerX - 1, y - 3, centerX + 2, y - 2, color);
+                graphics.fill(centerX - 2, y - 2, centerX + 3, y - 1, accent);
+                graphics.fill(centerX - 1, y - 1, centerX + 2, y, color);
+                graphics.fill(centerX, y, centerX + 1, y + 2, color);
+                graphics.fill(centerX, y + height - 3, centerX + 1, y + height + 1, color);
+            }
+            case MINIMAL -> {
+                // Clean 1px center notch
+                graphics.fill(centerX, y - 2, centerX + 1, y + 1, color);
+                graphics.fill(centerX, y + height - 2, centerX + 1, y + height + 1, color);
+            }
+        }
+    }
+
+    private static void drawTicks(
+        GuiGraphicsExtractor graphics,
+        CompassStyle style,
+        CompassLayout layout,
+        int centerX,
+        int bottomY,
+        float opacity
+    ) {
         for (CompassLayout.TickMarker tick : layout.ticks()) {
             int tx = Math.round(centerX + tick.offsetX());
             int tickHeight;
@@ -164,32 +261,41 @@ public final class CompassHudRenderer implements HudElement {
             switch (tick.kind()) {
                 case MAJOR -> {
                     tickHeight = 5;
-                    baseColor = MAJOR_TICK_COLOR;
+                    baseColor = style.majorTickColor();
                 }
                 case MEDIUM -> {
                     tickHeight = 4;
-                    baseColor = MEDIUM_TICK_COLOR;
+                    baseColor = style.mediumTickColor();
                 }
                 case MINOR -> {
                     tickHeight = 2;
-                    baseColor = MINOR_TICK_COLOR;
+                    baseColor = style.minorTickColor();
                 }
                 default -> {
                     continue;
                 }
             }
-            int color = CompassMath.withAlpha(baseColor, tick.fade());
+            int color = CompassMath.withAlpha(baseColor, tick.fade() * opacity);
             if ((color >>> 24) > 0) {
                 graphics.fill(tx, bottomY - 1 - tickHeight, tx + 1, bottomY - 1, color);
             }
         }
     }
 
-    private void drawCardinals(GuiGraphicsExtractor graphics, Font font, CompassLayout layout, int centerX, int y, int height) {
+    private static void drawCardinals(
+        GuiGraphicsExtractor graphics,
+        Font font,
+        CompassStyle style,
+        CompassLayout layout,
+        int centerX,
+        int y,
+        int height,
+        float opacity
+    ) {
         for (CompassLayout.CardinalMarker marker : layout.cardinals()) {
             boolean major = marker.direction().isMajor();
-            int baseColor = major ? MAJOR_TEXT_COLOR : MINOR_TEXT_COLOR;
-            int color = CompassMath.withAlpha(baseColor, marker.fade());
+            int baseColor = major ? style.majorTextColor() : style.minorTextColor();
+            int color = CompassMath.withAlpha(baseColor, marker.fade() * opacity);
             if ((color >>> 24) < MIN_VISIBLE_TEXT_ALPHA) {
                 continue;
             }
@@ -214,20 +320,22 @@ public final class CompassHudRenderer implements HudElement {
         }
     }
 
-    private void drawWaypoints(
+    private static void drawWaypoints(
         GuiGraphicsExtractor graphics,
         Font font,
+        CompassStyle style,
         List<WaypointProjection> projections,
         int centerX,
         int y,
         int height,
-        boolean showArrows
+        boolean showArrows,
+        float opacity
     ) {
         int barCenterY = y + height / 2;
         for (WaypointProjection proj : projections) {
-            float fade = proj.fade();
+            float fade = proj.fade() * opacity;
             int badgeColor = CompassMath.withAlpha(proj.waypoint().argbColor(), fade);
-            int outlineColor = CompassMath.withAlpha(BADGE_OUTLINE_DARK, fade);
+            int outlineColor = CompassMath.withAlpha(style.badgeOutlineColor(), fade);
             int letterColor = CompassMath.withAlpha(0xFFFFFFFF, fade);
             if ((badgeColor >>> 24) < MIN_VISIBLE_TEXT_ALPHA) {
                 continue;
@@ -238,11 +346,10 @@ public final class CompassHudRenderer implements HudElement {
             int top = barCenterY - half;
             int bottom = barCenterY + half;
 
-            // Crisp dark backing + colored badge + highlight inner rim
             graphics.fill(wx - half - 1, top - 1, wx + half + 1, bottom + 1, outlineColor);
             graphics.fill(wx - half, top, wx + half, bottom, badgeColor);
             if (proj.focused()) {
-                int rim = CompassMath.withAlpha(0xFFFFFFFF, fade * 0.85f);
+                int rim = CompassMath.withAlpha(style.reticleColor(), fade * 0.9f);
                 graphics.outline(wx - half - 1, top - 1, (half + 1) * 2, (half + 1) * 2, rim);
             }
 
@@ -257,9 +364,8 @@ public final class CompassHudRenderer implements HudElement {
             graphics.text(font, initial, Math.round(-textW * 0.5f), 0, letterColor, true);
             pose.popMatrix();
 
-            // Elevation arrow when height difference exceeds threshold
             if (showArrows && proj.elevation() != ElevationDirection.NONE) {
-                int arrowColor = CompassMath.withAlpha(ARROW_COLOR, fade);
+                int arrowColor = CompassMath.withAlpha(style.arrowColor(), fade);
                 if (proj.elevation() == ElevationDirection.UP) {
                     drawArrowUp(graphics, wx, top - 5, arrowColor);
                 } else {
@@ -269,19 +375,31 @@ public final class CompassHudRenderer implements HudElement {
         }
     }
 
-    private void drawArrowUp(GuiGraphicsExtractor graphics, int cx, int topY, int color) {
+    private static void drawArrowUp(GuiGraphicsExtractor graphics, int cx, int topY, int color) {
         graphics.fill(cx, topY, cx + 1, topY + 1, color);
         graphics.fill(cx - 1, topY + 1, cx + 2, topY + 2, color);
         graphics.fill(cx - 2, topY + 2, cx + 3, topY + 3, color);
     }
 
-    private void drawArrowDown(GuiGraphicsExtractor graphics, int cx, int topY, int color) {
+    private static void drawArrowDown(GuiGraphicsExtractor graphics, int cx, int topY, int color) {
         graphics.fill(cx - 2, topY, cx + 3, topY + 1, color);
         graphics.fill(cx - 1, topY + 1, cx + 2, topY + 2, color);
         graphics.fill(cx, topY + 2, cx + 1, topY + 3, color);
     }
 
-    private void drawHeadingDegrees(GuiGraphicsExtractor graphics, Font font, int headingDegrees, int centerX, int topY) {
+    private static void drawHeadingDegrees(
+        GuiGraphicsExtractor graphics,
+        Font font,
+        CompassStyle style,
+        int headingDegrees,
+        int centerX,
+        int topY,
+        float opacity
+    ) {
+        int color = CompassMath.withAlpha(style.headingTextColor(), opacity);
+        if ((color >>> 24) < MIN_VISIBLE_TEXT_ALPHA) {
+            return;
+        }
         String text = headingDegrees + "°";
         float scale = 0.75f;
         int textW = font.width(text);
@@ -289,17 +407,19 @@ public final class CompassHudRenderer implements HudElement {
         pose.pushMatrix();
         pose.translate(centerX, topY);
         pose.scale(scale, scale);
-        graphics.text(font, text, Math.round(-textW * 0.5f), 0, HEADING_COLOR, true);
+        graphics.text(font, text, Math.round(-textW * 0.5f), 0, color, true);
         pose.popMatrix();
     }
 
-    private void drawFocusedWaypointLabel(
+    private static void drawFocusedWaypointLabel(
         GuiGraphicsExtractor graphics,
         Font font,
+        CompassStyle style,
         List<WaypointProjection> projections,
         int centerX,
         int topY,
-        CompassSettings settings
+        CompassSettings settings,
+        float opacity
     ) {
         if (!settings.showNames && !settings.showDistances) {
             return;
@@ -329,7 +449,10 @@ public final class CompassHudRenderer implements HudElement {
         String text = sb.toString();
         float scale = 0.8f;
         int textW = font.width(text);
-        int textColor = CompassMath.withAlpha(WAYPOINT_LABEL_COLOR, Math.max(0.5f, focused.fade()));
+        int textColor = CompassMath.withAlpha(style.waypointLabelColor(), Math.max(0.5f, focused.fade()) * opacity);
+        if ((textColor >>> 24) < MIN_VISIBLE_TEXT_ALPHA) {
+            return;
+        }
         Matrix3x2fStack pose = graphics.pose();
         pose.pushMatrix();
         pose.translate(centerX, topY);

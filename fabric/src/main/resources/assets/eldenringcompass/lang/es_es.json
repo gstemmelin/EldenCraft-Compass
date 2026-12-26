@@ -21,6 +21,15 @@
   "screen.eldenringcompass.no_waypoints": "Todavía no hay waypoints en esta dimensión.",
   "screen.eldenringcompass.wp_new": "Nuevo waypoint",
   "screen.eldenringcompass.wp_edit": "Editar waypoint",
+  "screen.eldenringcompass.styles_title": "Estilos del compás",
+  "screen.eldenringcompass.styles_preview": "Vista previa en vivo",
+
+  "style.eldenringcompass.gray": "Gris",
+  "style.eldenringcompass.gold": "Dorado",
+  "style.eldenringcompass.dark": "Oscuro",
+
+  "preview.eldenringcompass.sample_grace": "Gracia",
+  "preview.eldenringcompass.sample_cave": "Cueva",
 
   "field.eldenringcompass.name": "Nombre",
   "field.eldenringcompass.color_value": "Color: %s",
@@ -28,7 +37,8 @@
   "field.eldenringcompass.visible_off": "Visible: NO",
   "field.eldenringcompass.icon_placeholder": "Icono: Inicial (Etapa 6)",
 
-  "gui.eldenringcompass.new_waypoint": "+ Nuevo waypoint",
+  "gui.eldenringcompass.new_waypoint": "+ Nuevo",
+  "gui.eldenringcompass.styles": "Estilos",
   "gui.eldenringcompass.degrees_on": "Grados: SÍ",
   "gui.eldenringcompass.degrees_off": "Grados: NO",
   "gui.eldenringcompass.close": "Cerrar",

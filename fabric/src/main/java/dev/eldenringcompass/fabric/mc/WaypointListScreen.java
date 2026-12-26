@@ -99,11 +99,16 @@ public final class WaypointListScreen extends Screen {
             addRenderableWidget(next);
         }
 
-        // Bottom actions: New Waypoint | Degrees Toggle | Close
+        // Bottom actions: New Waypoint | Styles | Degrees Toggle | Close
         addRenderableWidget(Button.builder(
             Component.translatable("gui.eldenringcompass.new_waypoint"),
             btn -> openNewWaypoint()
-        ).bounds(leftX, footerY, 120, 20).build());
+        ).bounds(leftX, footerY, 102, 20).build());
+
+        addRenderableWidget(Button.builder(
+            Component.translatable("gui.eldenringcompass.styles"),
+            btn -> this.minecraft.gui.setScreen(new StyleSelectorScreen(this, core))
+        ).bounds(leftX + 106, footerY, 72, 20).build());
 
         addRenderableWidget(Button.builder(
             degreesToggleLabel(),
@@ -112,12 +117,12 @@ public final class WaypointListScreen extends Screen {
                 core.saveSettings();
                 btn.setMessage(degreesToggleLabel());
             }
-        ).bounds(leftX + 126, footerY, 120, 20).build());
+        ).bounds(leftX + 182, footerY, 92, 20).build());
 
         addRenderableWidget(Button.builder(
             Component.translatable("gui.eldenringcompass.close"),
             btn -> onClose()
-        ).bounds(leftX + 252, footerY, 88, 20).build());
+        ).bounds(leftX + 278, footerY, 62, 20).build());
     }
 
     private void openNewWaypoint() {

@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.eldenringcompass.core.platform.ModLogger;
 import dev.eldenringcompass.core.platform.PlatformPaths;
+import dev.eldenringcompass.core.style.StyleRegistry;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -27,6 +28,7 @@ public final class CompassSettings {
     public boolean showArrows = true;
     public double elevationThreshold = 5.0;
     public double focusAngleDegrees = 8.0;
+    public String styleId = StyleRegistry.DEFAULT_STYLE_ID;
 
     public static CompassSettings load(PlatformPaths paths, ModLogger logger) {
         Path file = paths.modConfigDir().resolve(FILE_NAME);
@@ -62,5 +64,6 @@ public final class CompassSettings {
     public void sanitize() {
         elevationThreshold = Math.max(1.0, Math.min(256.0, elevationThreshold));
         focusAngleDegrees = Math.max(2.0, Math.min(45.0, focusAngleDegrees));
+        styleId = StyleRegistry.resolveId(styleId);
     }
 }
