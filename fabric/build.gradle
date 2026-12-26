@@ -1,0 +1,76 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+	archivesName = "${rootProject.mod_id}-fabric"
+}
+
+repositories {
+	maven {
+		name = 'TerraformersMC'
+		url = 'https://maven.terraformersmc.com/releases/'
+	}
+}
+
+loom {
+	runs {
+		client {
+			client()
+			setConfigName("Fabric Client")
+			ideConfigGenerated(true)
+			runDir("run")
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+
+	// Optional Mod Menu integration (compile against API, load in dev client)
+	compileOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+	runtimeOnly "com.terraformersmc:modmenu:${rootProject.modmenu_version}"
+
+	// Loader-independent core module (bundled directly into the mod JAR)
+	implementation project(':core')
+}
+
+processResources {
+	def modVersion = project.version
+	def mcVersion = rootProject.minecraft_version
+	def loaderVersion = rootProject.loader_version
+	def modId = rootProject.mod_id
+	def modName = rootProject.mod_name
+
+	inputs.property 'version', modVersion
+	inputs.property 'minecraft_version', mcVersion
+	inputs.property 'loader_version', loaderVersion
+	inputs.property 'mod_id', modId
+	inputs.property 'mod_name', modName
+
+	filesMatching('fabric.mod.json') {
+		expand(
+			'version': modVersion,
+			'minecraft_version': mcVersion,
+			'loader_version': loaderVersion,
+			'mod_id': modId,
+			'mod_name': modName
+		)
+	}
+}
+
+tasks.named('jar') {
+	def modId = rootProject.mod_id
+	inputs.property 'mod_id', modId
+	dependsOn project(':core').tasks.named('classes')
+	from(project(':core').sourceSets.main.output)
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_${modId}" }
+	}
+}
+
+tasks.named('sourcesJar') {
+	from(project(':core').sourceSets.main.allSource)
+}

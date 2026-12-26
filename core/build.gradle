@@ -1,0 +1,21 @@
+plugins {
+	id 'java-library'
+}
+
+base {
+	archivesName = "${rootProject.mod_id}-core"
+}
+
+dependencies {
+	// Gson is already shipped by Minecraft on Fabric, NeoForge, and Forge.
+	compileOnly "com.google.code.gson:gson:${rootProject.gson_version}"
+
+	testImplementation "com.google.code.gson:gson:${rootProject.gson_version}"
+	testImplementation platform("org.junit:junit-bom:${rootProject.junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
