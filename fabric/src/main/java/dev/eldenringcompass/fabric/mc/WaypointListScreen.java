@@ -1,6 +1,8 @@
 package dev.eldenringcompass.fabric.mc;
 
 import dev.eldenringcompass.core.EldenRingCompassCore;
+import dev.eldenringcompass.core.style.IconColorMode;
+import dev.eldenringcompass.core.style.StyleRegistry;
 import dev.eldenringcompass.core.waypoint.Waypoint;
 import dev.eldenringcompass.core.waypoint.WaypointPalette;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -180,7 +182,8 @@ public final class WaypointListScreen extends Screen {
 
             // Waypoint PNG icon or fallback color badge with initial
             float alpha = wp.visible() ? 1.0f : 0.4f;
-            if (!FabricIconManager.drawIcon(graphics, wp.iconId(), leftX, rowY + 2, 18, alpha)) {
+            IconColorMode mode = StyleRegistry.get(core.settings().styleId).iconColorMode();
+            if (!FabricIconManager.drawIcon(graphics, wp.iconId(), leftX, rowY + 2, 18, alpha, mode)) {
                 int badgeColor = wp.visible() ? wp.argbColor() : (0x66000000 | wp.color());
                 graphics.fill(leftX - 1, rowY + 1, leftX + 19, rowY + 21, 0xCC14110D);
                 graphics.fill(leftX, rowY + 2, leftX + 18, rowY + 20, badgeColor);

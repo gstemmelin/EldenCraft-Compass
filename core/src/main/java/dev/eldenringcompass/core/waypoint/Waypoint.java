@@ -15,8 +15,26 @@ public record Waypoint(
     String dimension,
     int color,
     String iconId,
-    boolean visible
+    boolean visible,
+    boolean deathWaypoint
 ) {
+    public static final String DEATH_ICON_ID = "skull";
+    public static final int DEATH_COLOR_RGB = 0xC94C4C;
+
+    public Waypoint(
+        String id,
+        String name,
+        double x,
+        double y,
+        double z,
+        String dimension,
+        int color,
+        String iconId,
+        boolean visible
+    ) {
+        this(id, name, x, y, z, dimension, color, iconId, visible, false);
+    }
+
     public Waypoint {
         id = (id == null || id.isBlank()) ? UUID.randomUUID().toString() : id;
         name = (name == null || name.isBlank()) ? "Waypoint" : name.trim();
@@ -35,11 +53,26 @@ public record Waypoint(
         String iconId,
         boolean visible
     ) {
-        return new Waypoint(UUID.randomUUID().toString(), name, x, y, z, dimension, color, iconId, visible);
+        return new Waypoint(UUID.randomUUID().toString(), name, x, y, z, dimension, color, iconId, visible, false);
+    }
+
+    public static Waypoint createDeath(String name, int blockX, int blockY, int blockZ, String dimension) {
+        return new Waypoint(
+            UUID.randomUUID().toString(),
+            name,
+            blockX,
+            blockY,
+            blockZ,
+            dimension,
+            DEATH_COLOR_RGB,
+            DEATH_ICON_ID,
+            true,
+            true
+        );
     }
 
     public Waypoint withVisible(boolean newVisible) {
-        return new Waypoint(id, name, x, y, z, dimension, color, iconId, newVisible);
+        return new Waypoint(id, name, x, y, z, dimension, color, iconId, newVisible, deathWaypoint);
     }
 
     /**
@@ -69,6 +102,6 @@ public record Waypoint(
         boolean newVisible
     ) {
         Objects.requireNonNull(newName, "newName");
-        return new Waypoint(id, newName, newX, newY, newZ, dimension, newColor, newIconId, newVisible);
+        return new Waypoint(id, newName, newX, newY, newZ, dimension, newColor, newIconId, newVisible, deathWaypoint);
     }
 }

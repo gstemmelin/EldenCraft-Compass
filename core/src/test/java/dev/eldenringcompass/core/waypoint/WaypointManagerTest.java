@@ -94,4 +94,23 @@ class WaypointManagerTest {
         CompassSettings loaded = CompassSettings.load(paths, NOOP_LOGGER);
         assertFalse(loaded.showHeadingDegrees);
     }
+
+    @Test
+    void removesOnlyDeathWaypointsWhenSteppingOnDeathBlock() {
+        WaypointManager manager = new WaypointManager(new WaypointStorage(() -> Path.of("unused"), NOOP_LOGGER));
+        Waypoint death = Waypoint.createDeath("Muerte", 10, 64, -20, "minecraft:overworld");
+        Waypoint manualSkull = Waypoint.create("Jefe", 10, 64, -20, "minecraft:overworld", 0xC94C4C, "skull", true);
+        manager.add(death);
+        manager.add(manualSkull);
+
+        // Wrong position -> keeps both
+        assertEquals(0, manager.removeDeathWaypointsAtBlock("minecraft:overworld", 11, 64, -20));
+        assertEquals(2, manager.listForDimension("minecraft:overworld").size());
+
+        // Exact block -> removes only death waypoint, preserves manual skull waypoint
+        assertEquals(1, manager.removeDeathWaypointsAtBlock("minecraft:overworld", 10, 64, -20));
+        List<Waypoint> remaining = manager.listForDimension("minecraft:overworld");
+        assertEquals(1, remaining.size());
+        assertEquals("Jefe", remaining.getFirst().name());
+    }
 }

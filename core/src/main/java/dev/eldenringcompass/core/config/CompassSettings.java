@@ -49,6 +49,8 @@ public final class CompassSettings {
     // Waypoint behavior
     public double elevationThreshold = DEFAULT_ELEVATION_THRESHOLD;
     public double focusAngleDegrees = DEFAULT_FOCUS_ANGLE;
+    public boolean deathWaypointEnabled = true;
+    public boolean autoRemoveDeathWaypoint = true;
 
     // Visual style
     public String styleId = StyleRegistry.DEFAULT_STYLE_ID;
@@ -132,6 +134,8 @@ public final class CompassSettings {
         this.showArrows = other.showArrows;
         this.elevationThreshold = other.elevationThreshold;
         this.focusAngleDegrees = other.focusAngleDegrees;
+        this.deathWaypointEnabled = other.deathWaypointEnabled;
+        this.autoRemoveDeathWaypoint = other.autoRemoveDeathWaypoint;
         sanitize();
     }
 

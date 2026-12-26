@@ -15,8 +15,10 @@
   "direction.eldenringcompass.nw": "NW",
 
   "waypoint.eldenringcompass.default_prefix": "Waypoint",
+  "waypoint.eldenringcompass.death_name": "Death",
   "msg.eldenringcompass.degrees_on": "Compass degrees: ON",
   "msg.eldenringcompass.degrees_off": "Compass degrees: OFF",
+  "msg.eldenringcompass.death_wp_removed": "Death waypoint cleared",
 
   "screen.eldenringcompass.waypoints_title": "Waypoints",
   "screen.eldenringcompass.no_waypoints": "No waypoints in this dimension yet.",
@@ -58,6 +60,8 @@
   "opt.eldenringcompass.arrows": "Height arrows: %s",
   "opt.eldenringcompass.distances": "Distances: %s",
   "opt.eldenringcompass.names": "Names: %s",
+  "opt.eldenringcompass.death_waypoint": "Death waypoint: %s",
+  "opt.eldenringcompass.auto_remove_death": "Auto-clear death: %s",
   "opt.eldenringcompass.height_threshold": "Arrow height threshold (blocks)",
 
   "field.eldenringcompass.name": "Name",

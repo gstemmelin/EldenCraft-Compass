@@ -99,6 +99,32 @@ public final class WaypointManager {
         return false;
     }
 
+    /**
+     * Deletes any death waypoints located at the given block position in the active dimension
+     * (matching exact block Y or walking immediately over it at Y + 1).
+     * Manual waypoints are never deleted, even if they use the skull icon.
+     */
+    public int removeDeathWaypointsAtBlock(String dimension, int blockX, int blockY, int blockZ) {
+        if (dimension == null || waypoints.isEmpty()) {
+            return 0;
+        }
+        int before = waypoints.size();
+        waypoints.removeIf(wp -> {
+            if (!wp.deathWaypoint() || !dimension.equals(wp.dimension())) {
+                return false;
+            }
+            int wx = (int) Math.floor(wp.x());
+            int wy = (int) Math.floor(wp.y());
+            int wz = (int) Math.floor(wp.z());
+            return wx == blockX && wz == blockZ && (wy == blockY || wy + 1 == blockY);
+        });
+        int removed = before - waypoints.size();
+        if (removed > 0) {
+            persistIfActive();
+        }
+        return removed;
+    }
+
     public String nextDefaultName(String dimension, String prefix) {
         int count = listForDimension(dimension).size() + 1;
         return prefix + " " + count;

@@ -27,6 +27,10 @@ public final class KeybindRegistrar {
     private static KeyMapping toggleDegreesKey;
     private static KeyMapping openConfigKey;
 
+    private static boolean wasPlayerAlive = true;
+    private static String suppressDeathDim = null;
+    private static BlockPos suppressDeathPos = null;
+
     private KeybindRegistrar() {}
 
     public static void register() {
@@ -70,6 +74,9 @@ public final class KeybindRegistrar {
         FabricWorldContext world = FabricWorldContext.get();
         if (!world.isInWorld()) {
             core.waypoints().syncWorld(null);
+            wasPlayerAlive = true;
+            suppressDeathDim = null;
+            suppressDeathPos = null;
             // Drain pending clicks so they do not fire upon joining a world
             while (openWaypointsKey.consumeClick()) {}
             while (quickWaypointKey.consumeClick()) {}
@@ -79,6 +86,7 @@ public final class KeybindRegistrar {
         }
 
         world.worldKey().ifPresent(key -> core.waypoints().syncWorld(key));
+        handleDeathWaypointLifecycle(mc, core);
 
         while (openWaypointsKey.consumeClick()) {
             mc.gui.setScreen(new WaypointListScreen(mc.gui.screen(), core));
@@ -102,6 +110,63 @@ public final class KeybindRegistrar {
 
         while (openConfigKey.consumeClick()) {
             mc.gui.setScreen(new ConfigScreen(mc.gui.screen(), core));
+        }
+    }
+
+    private static void handleDeathWaypointLifecycle(Minecraft mc, EldenRingCompassCore core) {
+        if (mc.player == null || mc.level == null) {
+            return;
+        }
+        String dimension = mc.level.dimension().identifier().toString();
+        boolean isAlive = !mc.player.isDeadOrDying() && mc.player.getHealth() > 0.0f;
+
+        if (!isAlive) {
+            if (wasPlayerAlive && core.settings().deathWaypointEnabled) {
+                BlockPos deathPos = mc.player.blockPosition();
+                String name = Component.translatable("waypoint.eldenringcompass.death_name").getString();
+                Waypoint deathWp = Waypoint.createDeath(
+                    name,
+                    deathPos.getX(),
+                    deathPos.getY(),
+                    deathPos.getZ(),
+                    dimension
+                );
+                core.waypoints().add(deathWp);
+                suppressDeathDim = dimension;
+                suppressDeathPos = deathPos;
+            }
+            wasPlayerAlive = false;
+            return;
+        }
+
+        wasPlayerAlive = true;
+
+        if (!core.settings().autoRemoveDeathWaypoint) {
+            return;
+        }
+
+        BlockPos playerPos = mc.player.blockPosition();
+        if (suppressDeathPos != null) {
+            boolean sameBlock = dimension.equals(suppressDeathDim)
+                && playerPos.getX() == suppressDeathPos.getX()
+                && playerPos.getZ() == suppressDeathPos.getZ()
+                && (playerPos.getY() == suppressDeathPos.getY() || playerPos.getY() == suppressDeathPos.getY() + 1);
+            if (sameBlock) {
+                // Wait until the player moves away once before auto-clearing (e.g. if respawned on the same block)
+                return;
+            }
+            suppressDeathDim = null;
+            suppressDeathPos = null;
+        }
+
+        int removed = core.waypoints().removeDeathWaypointsAtBlock(
+            dimension,
+            playerPos.getX(),
+            playerPos.getY(),
+            playerPos.getZ()
+        );
+        if (removed > 0) {
+            mc.player.sendOverlayMessage(Component.translatable("msg.eldenringcompass.death_wp_removed"));
         }
     }
 

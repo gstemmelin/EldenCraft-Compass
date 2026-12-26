@@ -40,7 +40,7 @@ public final class ConfigScreen extends Screen {
         int colW = 148;
         int leftX = centerX - colW - colGap / 2;
         int rightX = centerX + colGap / 2;
-        int y = Math.max(40, this.height / 2 - 86);
+        int y = Math.max(36, this.height / 2 - 98);
 
         // Row 1: Compass | Degrees
         addToggle(leftX, y, colW, "opt.eldenringcompass.compass", () -> draft.showCompass, v -> draft.showCompass = v);
@@ -56,7 +56,12 @@ public final class ConfigScreen extends Screen {
         addToggle(leftX, y, colW, "opt.eldenringcompass.distances", () -> draft.showDistances, v -> draft.showDistances = v);
         addToggle(rightX, y, colW, "opt.eldenringcompass.names", () -> draft.showNames, v -> draft.showNames = v);
 
-        // Row 4: Height threshold
+        // Row 4: Death waypoint | Auto-remove death waypoint
+        y += 24;
+        addToggle(leftX, y, colW, "opt.eldenringcompass.death_waypoint", () -> draft.deathWaypointEnabled, v -> draft.deathWaypointEnabled = v);
+        addToggle(rightX, y, colW, "opt.eldenringcompass.auto_remove_death", () -> draft.autoRemoveDeathWaypoint, v -> draft.autoRemoveDeathWaypoint = v);
+
+        // Row 5: Height threshold
         y += 30;
         thresholdBox = new EditBox(this.font, rightX, y, colW, 18, Component.translatable("opt.eldenringcompass.height_threshold"));
         thresholdBox.setMaxLength(6);
@@ -157,7 +162,7 @@ public final class ConfigScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         int centerX = this.width / 2;
-        int startY = Math.max(40, this.height / 2 - 86);
+        int startY = Math.max(36, this.height / 2 - 98);
         int leftX = centerX - 148 - 4;
 
         graphics.centeredText(this.font, this.title, centerX, startY - 24, 0xFFEBD9B4);
@@ -165,7 +170,7 @@ public final class ConfigScreen extends Screen {
             this.font,
             Component.translatable("opt.eldenringcompass.height_threshold"),
             leftX,
-            startY + 83,
+            startY + 107,
             0xFFD0C4AA,
             true
         );

@@ -2,6 +2,8 @@ package dev.eldenringcompass.fabric.mc;
 
 import dev.eldenringcompass.core.EldenRingCompassCore;
 import dev.eldenringcompass.core.icon.WaypointIcon;
+import dev.eldenringcompass.core.style.IconColorMode;
+import dev.eldenringcompass.core.style.StyleRegistry;
 import dev.eldenringcompass.core.waypoint.Waypoint;
 import dev.eldenringcompass.core.waypoint.WaypointPalette;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -181,7 +183,8 @@ public final class WaypointEditScreen extends Screen {
         int iconPreviewX = leftX - 20;
         int iconPreviewY = startY + 96;
         graphics.fill(iconPreviewX - 1, iconPreviewY - 1, iconPreviewX + 17, iconPreviewY + 17, 0xAA14110D);
-        if (!FabricIconManager.drawIcon(graphics, selectedIconId, iconPreviewX, iconPreviewY, 16, 1.0f)) {
+        IconColorMode mode = StyleRegistry.get(core.settings().styleId).iconColorMode();
+        if (!FabricIconManager.drawIcon(graphics, selectedIconId, iconPreviewX, iconPreviewY, 16, 1.0f, mode)) {
             graphics.fill(iconPreviewX + 1, iconPreviewY + 1, iconPreviewX + 15, iconPreviewY + 15, 0xFF000000 | selectedColor);
             graphics.centeredText(this.font, currentInitial(), iconPreviewX + 8, iconPreviewY + 4, 0xFFFFFFFF);
         }

@@ -402,7 +402,7 @@ public final class CompassHudRenderer implements HudElement {
                     graphics.fill(wx - halfIcon - 1, top - 1, wx + halfIcon + 1, bottom + 1, CompassMath.withAlpha(style.badgeOutlineColor(), fade * 0.65f));
                     graphics.outline(wx - halfIcon - 1, top - 1, iconSize + 2, iconSize + 2, halo);
                 }
-                drewIcon = FabricIconManager.drawIcon(graphics, iconId, wx - halfIcon, top, iconSize, fade);
+                drewIcon = FabricIconManager.drawIcon(graphics, iconId, wx - halfIcon, top, iconSize, fade, style.iconColorMode());
             }
 
             if (!drewIcon) {

@@ -37,7 +37,8 @@ public final class StyleRegistry {
             0xFFFFFFFF, // center reticle
             0xFFFFFFFF, // elevation arrows
             0xE01A1A1A, // badge outline
-            OrnamentMode.VANILLA
+            OrnamentMode.VANILLA,
+            IconColorMode.GRAYSCALE
         ));
 
         // 2. Gold: thin, ornate, Elden Ring-inspired aesthetic
@@ -58,7 +59,8 @@ public final class StyleRegistry {
             0xFFE3C57E, // center reticle
             0xFFEBD9B4, // elevation arrows
             0xDD14110D, // badge outline
-            OrnamentMode.ORNATE
+            OrnamentMode.ORNATE,
+            IconColorMode.ORIGINAL
         ));
 
         // 3. Dark: near-black, translucent, minimalist
@@ -79,7 +81,8 @@ public final class StyleRegistry {
             0xFFE6EAF0, // center reticle
             0xFFE6EAF0, // elevation arrows
             0xDD050507, // badge outline
-            OrnamentMode.MINIMAL
+            OrnamentMode.MINIMAL,
+            IconColorMode.DARK_MINIMAL
         ));
     }
 

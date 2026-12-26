@@ -6,6 +6,7 @@ import dev.eldenringcompass.core.compass.CompassMath;
 import dev.eldenringcompass.core.icon.IconRegistry;
 import dev.eldenringcompass.core.icon.IconSource;
 import dev.eldenringcompass.core.icon.WaypointIcon;
+import dev.eldenringcompass.core.style.IconColorMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -16,6 +17,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,13 +25,16 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * Automatically discovers and caches built-in PNG icons from
+ * Automatically discovers built-in PNG icons from
  * {@code assets/eldenringcompass/textures/waypoints/} and external user PNGs from
- * {@code config/eldenringcompass/icons/}.
+ * {@code config/eldenringcompass/icons/}, and dynamically generates cached styled
+ * variants ({@link IconColorMode}) so icons match each compass theme.
  */
 public final class FabricIconManager {
     private static final String BUILTIN_PREFIX = "textures/waypoints";
-    private static final Map<String, Identifier> TEXTURES = new HashMap<>();
+    private static final Map<String, Identifier> BASE_TEXTURES = new HashMap<>();
+    private static final Map<String, byte[]> RAW_PNG_BYTES = new HashMap<>();
+    private static final Map<String, Map<IconColorMode, Identifier>> STYLED_TEXTURES = new HashMap<>();
     private static boolean loaded = false;
 
     private FabricIconManager() {}
@@ -47,7 +52,9 @@ public final class FabricIconManager {
         }
 
         List<WaypointIcon> discovered = new ArrayList<>();
-        TEXTURES.clear();
+        BASE_TEXTURES.clear();
+        RAW_PNG_BYTES.clear();
+        STYLED_TEXTURES.clear();
 
         // 1. Auto-discover bundled PNGs from assets/eldenringcompass/textures/waypoints/
         Map<Identifier, Resource> resources = mc.getResourceManager().listResources(
@@ -55,7 +62,8 @@ public final class FabricIconManager {
             id -> id.getNamespace().equals(EldenRingCompassCore.MOD_ID)
                 && id.getPath().toLowerCase(Locale.ROOT).endsWith(".png")
         );
-        for (Identifier resId : resources.keySet()) {
+        for (Map.Entry<Identifier, Resource> entry : resources.entrySet()) {
+            Identifier resId = entry.getKey();
             String path = resId.getPath();
             String fileName = path.substring(path.lastIndexOf('/') + 1);
             String iconId = IconRegistry.sanitizeIconId(fileName);
@@ -63,7 +71,12 @@ public final class FabricIconManager {
                 continue;
             }
             discovered.add(new WaypointIcon(iconId, IconRegistry.prettyName(iconId), IconSource.BUILTIN));
-            TEXTURES.put(iconId, resId);
+            BASE_TEXTURES.put(iconId, resId);
+            try (InputStream in = entry.getValue().open()) {
+                RAW_PNG_BYTES.put(iconId, in.readAllBytes());
+            } catch (Exception e) {
+                core.logger().warn("Failed to cache raw bytes for icon " + iconId + ": " + e.getMessage());
+            }
         }
 
         // 2. Auto-discover external user PNGs from config/eldenringcompass/icons/
@@ -79,8 +92,9 @@ public final class FabricIconManager {
                     if (iconId.isEmpty()) {
                         continue;
                     }
-                    try (InputStream in = Files.newInputStream(png)) {
-                        NativeImage image = NativeImage.read(in);
+                    try {
+                        byte[] bytes = Files.readAllBytes(png);
+                        NativeImage image = NativeImage.read(bytes);
                         Identifier texId = Identifier.fromNamespaceAndPath(
                             EldenRingCompassCore.MOD_ID,
                             "external/" + iconId
@@ -89,7 +103,8 @@ public final class FabricIconManager {
                         mc.getTextureManager().register(texId, dynamicTexture);
                         discovered.removeIf(existing -> existing.id().equals(iconId));
                         discovered.add(new WaypointIcon(iconId, IconRegistry.prettyName(iconId), IconSource.EXTERNAL));
-                        TEXTURES.put(iconId, texId);
+                        BASE_TEXTURES.put(iconId, texId);
+                        RAW_PNG_BYTES.put(iconId, bytes);
                     } catch (Exception e) {
                         core.logger().warn("Failed to load external waypoint icon " + png + ": " + e.getMessage());
                     }
@@ -105,13 +120,9 @@ public final class FabricIconManager {
     }
 
     public static boolean hasTexture(String iconId) {
-        return iconId != null && !iconId.isBlank() && TEXTURES.containsKey(iconId);
+        return iconId != null && !iconId.isBlank() && BASE_TEXTURES.containsKey(iconId);
     }
 
-    /**
-     * Draws a registered icon scaled neatly into a square {@code size x size} box
-     * with smooth alpha tinting. Returns {@code false} if the icon is unavailable.
-     */
     public static boolean drawIcon(
         GuiGraphicsExtractor graphics,
         String iconId,
@@ -120,7 +131,23 @@ public final class FabricIconManager {
         int size,
         float alpha
     ) {
-        Identifier texId = TEXTURES.get(iconId);
+        return drawIcon(graphics, iconId, x, y, size, alpha, IconColorMode.ORIGINAL);
+    }
+
+    /**
+     * Draws a registered icon styled with {@code colorMode} and scaled neatly into a
+     * square {@code size x size} box with smooth alpha tinting.
+     */
+    public static boolean drawIcon(
+        GuiGraphicsExtractor graphics,
+        String iconId,
+        int x,
+        int y,
+        int size,
+        float alpha,
+        IconColorMode colorMode
+    ) {
+        Identifier texId = resolveStyledTexture(iconId, colorMode == null ? IconColorMode.ORIGINAL : colorMode);
         if (texId == null) {
             return false;
         }
@@ -128,7 +155,6 @@ public final class FabricIconManager {
         if ((color >>> 24) < 8) {
             return true;
         }
-        // Using region=1x1 and texture=1x1 maps full UV [0..1] regardless of PNG resolution
         graphics.blit(
             RenderPipelines.GUI_TEXTURED,
             texId,
@@ -145,5 +171,54 @@ public final class FabricIconManager {
             color
         );
         return true;
+    }
+
+    private static Identifier resolveStyledTexture(String iconId, IconColorMode mode) {
+        Identifier base = BASE_TEXTURES.get(iconId);
+        if (base == null) {
+            return null;
+        }
+        if (mode == IconColorMode.ORIGINAL) {
+            return base;
+        }
+
+        Map<IconColorMode, Identifier> variants = STYLED_TEXTURES.computeIfAbsent(
+            iconId, k -> new EnumMap<>(IconColorMode.class)
+        );
+        Identifier existing = variants.get(mode);
+        if (existing != null) {
+            return existing;
+        }
+
+        byte[] raw = RAW_PNG_BYTES.get(iconId);
+        Minecraft mc = Minecraft.getInstance();
+        if (raw == null || mc == null || mc.getTextureManager() == null) {
+            return base;
+        }
+
+        try {
+            NativeImage source = NativeImage.read(raw);
+            int w = source.getWidth();
+            int h = source.getHeight();
+            NativeImage transformed = new NativeImage(w, h, false);
+            for (int py = 0; py < h; py++) {
+                for (int px = 0; px < w; px++) {
+                    transformed.setPixel(px, py, mode.transformArgb(source.getPixel(px, py)));
+                }
+            }
+            source.close();
+
+            String modeKey = mode.name().toLowerCase(Locale.ROOT);
+            Identifier variantId = Identifier.fromNamespaceAndPath(
+                EldenRingCompassCore.MOD_ID,
+                "styled/" + modeKey + "/" + iconId
+            );
+            DynamicTexture dynamic = new DynamicTexture(() -> "erc_" + modeKey + "_" + iconId, transformed);
+            mc.getTextureManager().register(variantId, dynamic);
+            variants.put(mode, variantId);
+            return variantId;
+        } catch (Exception ignored) {
+            return base;
+        }
     }
 }

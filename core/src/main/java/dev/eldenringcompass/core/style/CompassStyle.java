@@ -24,8 +24,37 @@ public record CompassStyle(
     int reticleColor,
     int arrowColor,
     int badgeOutlineColor,
-    OrnamentMode ornamentMode
+    OrnamentMode ornamentMode,
+    IconColorMode iconColorMode
 ) {
+    public CompassStyle(
+        String id,
+        String translationKey,
+        int backgroundColor,
+        int backgroundHighlightColor,
+        int borderColor,
+        int borderAccentColor,
+        int majorTextColor,
+        int minorTextColor,
+        int headingTextColor,
+        int waypointLabelColor,
+        int majorTickColor,
+        int mediumTickColor,
+        int minorTickColor,
+        int reticleColor,
+        int arrowColor,
+        int badgeOutlineColor,
+        OrnamentMode ornamentMode
+    ) {
+        this(
+            id, translationKey, backgroundColor, backgroundHighlightColor,
+            borderColor, borderAccentColor, majorTextColor, minorTextColor,
+            headingTextColor, waypointLabelColor, majorTickColor, mediumTickColor,
+            minorTickColor, reticleColor, arrowColor, badgeOutlineColor,
+            ornamentMode, IconColorMode.ORIGINAL
+        );
+    }
+
     public CompassStyle {
         Objects.requireNonNull(id, "id");
         if (id.isBlank()) {
@@ -35,5 +64,6 @@ public record CompassStyle(
             ? "style.eldenringcompass." + id
             : translationKey;
         ornamentMode = ornamentMode == null ? OrnamentMode.MINIMAL : ornamentMode;
+        iconColorMode = iconColorMode == null ? IconColorMode.ORIGINAL : iconColorMode;
     }
 }

@@ -3,6 +3,8 @@ package dev.eldenringcompass.fabric.mc;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.eldenringcompass.core.EldenRingCompassCore;
 import dev.eldenringcompass.core.icon.WaypointIcon;
+import dev.eldenringcompass.core.style.IconColorMode;
+import dev.eldenringcompass.core.style.StyleRegistry;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -143,7 +145,8 @@ public final class IconPickerScreen extends Screen {
                     hoveredCaption = Component.translatable("field.eldenringcompass.icon_initial").getString();
                 }
             } else {
-                FabricIconManager.drawIcon(graphics, icon.id(), cx + 10, cy + 10, 24, 1.0f);
+                IconColorMode mode = StyleRegistry.get(core.settings().styleId).iconColorMode();
+                FabricIconManager.drawIcon(graphics, icon.id(), cx + 10, cy + 10, 24, 1.0f, mode);
                 if (hovered) {
                     hoveredCaption = iconDisplayLabel(icon);
                 }

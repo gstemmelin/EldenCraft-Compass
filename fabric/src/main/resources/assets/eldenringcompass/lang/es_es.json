@@ -15,8 +15,10 @@
   "direction.eldenringcompass.nw": "NO",
 
   "waypoint.eldenringcompass.default_prefix": "Waypoint",
+  "waypoint.eldenringcompass.death_name": "Muerte",
   "msg.eldenringcompass.degrees_on": "Grados del compás: ACTIVADOS",
   "msg.eldenringcompass.degrees_off": "Grados del compás: DESACTIVADOS",
+  "msg.eldenringcompass.death_wp_removed": "Waypoint de muerte eliminado",
 
   "screen.eldenringcompass.waypoints_title": "Waypoints",
   "screen.eldenringcompass.no_waypoints": "Todavía no hay waypoints en esta dimensión.",
@@ -58,6 +60,8 @@
   "opt.eldenringcompass.arrows": "Flechas altura: %s",
   "opt.eldenringcompass.distances": "Distancias: %s",
   "opt.eldenringcompass.names": "Nombres: %s",
+  "opt.eldenringcompass.death_waypoint": "Waypoint muerte: %s",
+  "opt.eldenringcompass.auto_remove_death": "Auto-borrar muerte: %s",
   "opt.eldenringcompass.height_threshold": "Umbral de flechas (bloques)",
 
   "field.eldenringcompass.name": "Nombre",
