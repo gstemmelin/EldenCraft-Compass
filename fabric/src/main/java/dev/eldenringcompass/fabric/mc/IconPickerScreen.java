@@ -2,8 +2,10 @@ package dev.eldenringcompass.fabric.mc;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.eldenringcompass.core.EldenRingCompassCore;
+import dev.eldenringcompass.core.compass.CompassMath;
+import dev.eldenringcompass.core.icon.IconSource;
 import dev.eldenringcompass.core.icon.WaypointIcon;
-import dev.eldenringcompass.core.style.IconColorMode;
+import dev.eldenringcompass.core.style.CompassStyle;
 import dev.eldenringcompass.core.style.StyleRegistry;
 import dev.eldenringcompass.core.waypoint.WaypointPalette;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,8 +17,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Visual grid picker displaying the default "Initial" option plus every
- * automatically discovered waypoint PNG icon.
+ * Theme-adaptive visual grid picker displaying the high-contrast "Initial" option
+ * plus every automatically discovered waypoint PNG icon.
  */
 public final class IconPickerScreen extends Screen {
     private static final int COLS = 6;
@@ -51,6 +53,10 @@ public final class IconPickerScreen extends Screen {
         this.onSelect = onSelect;
     }
 
+    private CompassStyle activeStyle() {
+        return StyleRegistry.get(core.settings().styleId);
+    }
+
     @Override
     protected void init() {
         clearWidgets();
@@ -62,61 +68,86 @@ public final class IconPickerScreen extends Screen {
             page = maxPage;
         }
 
-        int centerX = this.width / 2;
         int gridW = COLS * CELL_SIZE + (COLS - 1) * CELL_GAP;
         int gridH = ROWS * CELL_SIZE + (ROWS - 1) * CELL_GAP;
-        int footerY = Math.min(this.height - 32, this.height / 2 + gridH / 2 + 22);
+        int panelH = gridH + 104;
+        int panelY = Math.max(10, (this.height - panelH) / 2);
+        int centerX = this.width / 2;
+        int footerY = panelY + panelH - 28;
 
         if (maxPage > 0) {
-            Button prev = Button.builder(Component.literal("<"), btn -> {
-                if (page > 0) {
-                    page--;
-                    init();
-                }
-            }).bounds(centerX - gridW / 2, footerY - 26, 24, 20).build();
+            Button prev = ThemedButton.create(
+                centerX - gridW / 2, footerY, 24, 20,
+                Component.literal("<"),
+                btn -> {
+                    if (page > 0) {
+                        page--;
+                        init();
+                    }
+                },
+                this::activeStyle
+            );
             prev.active = page > 0;
             addRenderableWidget(prev);
 
-            Button next = Button.builder(Component.literal(">"), btn -> {
-                if (page < maxPage) {
-                    page++;
-                    init();
-                }
-            }).bounds(centerX + gridW / 2 - 24, footerY - 26, 24, 20).build();
+            Button next = ThemedButton.create(
+                centerX + gridW / 2 - 24, footerY, 24, 20,
+                Component.literal(">"),
+                btn -> {
+                    if (page < maxPage) {
+                        page++;
+                        init();
+                    }
+                },
+                this::activeStyle
+            );
             next.active = page < maxPage;
             addRenderableWidget(next);
         }
 
-        addRenderableWidget(Button.builder(
+        addRenderableWidget(ThemedButton.create(
+            centerX - 88, footerY, 84, 20,
             Component.translatable("gui.eldenringcompass.reload_icons"),
             btn -> {
                 FabricIconManager.reload(core);
                 init();
-            }
-        ).bounds(centerX - 104, footerY, 100, 20).build());
+            },
+            this::activeStyle
+        ));
 
-        addRenderableWidget(Button.builder(
+        addRenderableWidget(ThemedButton.create(
+            centerX + 4, footerY, 84, 20,
             Component.translatable("gui.eldenringcompass.cancel"),
-            btn -> onClose()
-        ).bounds(centerX + 4, footerY, 100, 20).build());
+            btn -> onClose(),
+            this::activeStyle
+        ));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        CompassStyle style = activeStyle();
+        graphics.fill(0, 0, this.width, this.height, ThemeChrome.dimBackdrop(style));
 
         List<WaypointIcon> icons = core.icons().all();
         int totalItems = 1 + icons.size();
         int gridW = COLS * CELL_SIZE + (COLS - 1) * CELL_GAP;
         int gridH = ROWS * CELL_SIZE + (ROWS - 1) * CELL_GAP;
-        int startX = this.width / 2 - gridW / 2;
-        int startY = Math.max(42, this.height / 2 - gridH / 2 - 8);
+        int panelW = gridW + 32;
+        int panelH = gridH + 104;
+        int panelX = (this.width - panelW) / 2;
+        int panelY = Math.max(10, (this.height - panelH) / 2);
+        int startX = panelX + 16;
+        int startY = panelY + 42;
+        int centerX = this.width / 2;
 
-        graphics.centeredText(this.font, this.title, this.width / 2, startY - 24, 0xFFEBD9B4);
+        ThemeChrome.drawPanel(graphics, style, panelX, panelY, panelW, panelH);
+
+        Component subtitle = Component.translatable("screen.eldenringcompass.icon_picker_subtitle", icons.size());
+        ThemeChrome.drawHeader(graphics, this.font, style, this.title, subtitle, centerX, panelY + 11, panelW);
 
         int firstIdx = page * PAGE_SIZE;
         int lastIdx = Math.min(totalItems, firstIdx + PAGE_SIZE);
-        String hoveredCaption = null;
+        String caption = currentCaption(icons);
 
         for (int idx = firstIdx; idx < lastIdx; idx++) {
             int local = idx - firstIdx;
@@ -131,35 +162,52 @@ public final class IconPickerScreen extends Screen {
             boolean selected = id.equals(currentIconId);
             boolean hovered = mouseX >= cx && mouseX <= cx + CELL_SIZE && mouseY >= cy && mouseY <= cy + CELL_SIZE;
 
-            int bg = hovered ? 0xCC2A2319 : 0xAA12100C;
-            int border = selected ? 0xFFE3C57E : (hovered ? 0xFFBDA472 : 0x666E5E42);
+            int bg = selected
+                ? ThemeChrome.accentSurfaceFill(style, hovered)
+                : ThemeChrome.surfaceFill(style, hovered);
+            int border = selected
+                ? ThemeChrome.borderColor(style, true)
+                : (hovered ? CompassMath.blendRgb(ThemeChrome.borderColor(style, false), style.reticleColor(), 0.55f) : ThemeChrome.borderColor(style, false));
+
             graphics.fill(cx, cy, cx + CELL_SIZE, cy + CELL_SIZE, bg);
             graphics.outline(cx, cy, CELL_SIZE, CELL_SIZE, border);
 
             if (isInitial) {
-                int bx = cx + CELL_SIZE / 2 - 10;
-                int by = cy + CELL_SIZE / 2 - 10;
                 int badgeRgb = (fallbackColor == WaypointPalette.DEFAULT_STYLE_COLOR)
-                    ? StyleRegistry.get(core.settings().styleId).reticleColor()
+                    ? style.reticleColor()
                     : (0xFF000000 | fallbackColor);
-                graphics.fill(bx - 1, by - 1, bx + 21, by + 21, 0xCC14110D);
-                graphics.fill(bx, by, bx + 20, by + 20, badgeRgb);
-                graphics.centeredText(this.font, fallbackInitial, cx + CELL_SIZE / 2, by + 6, 0xFFFFFFFF);
+                ThemeChrome.drawInitialBadge(
+                    graphics, this.font, style, fallbackInitial,
+                    cx + CELL_SIZE / 2 - 10, cy + CELL_SIZE / 2 - 10, 20, badgeRgb, 1.0f
+                );
                 if (hovered) {
-                    hoveredCaption = Component.translatable("field.eldenringcompass.icon_initial").getString();
+                    caption = Component.translatable("field.eldenringcompass.icon_initial").getString();
                 }
             } else {
-                IconColorMode mode = StyleRegistry.get(core.settings().styleId).iconColorMode();
-                FabricIconManager.drawIcon(graphics, icon.id(), cx + 10, cy + 10, 24, 1.0f, mode, fallbackColor);
+                FabricIconManager.drawIcon(graphics, icon.id(), cx + 10, cy + 10, 24, 1.0f, style.iconColorMode(), fallbackColor);
                 if (hovered) {
-                    hoveredCaption = iconDisplayLabel(icon);
+                    String label = iconDisplayLabel(icon);
+                    caption = icon.source() == IconSource.EXTERNAL ? label + " *" : label;
                 }
             }
         }
 
-        if (hoveredCaption != null) {
-            graphics.centeredText(this.font, hoveredCaption, this.width / 2, startY + gridH + 6, 0xFFEBD9B4);
+        // Consistent caption bar below grid
+        int captionY = startY + gridH + 10;
+        graphics.centeredText(this.font, caption, centerX, captionY, ThemeChrome.labelColor(style));
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private String currentCaption(List<WaypointIcon> icons) {
+        if (currentIconId.isEmpty()) {
+            return Component.translatable("field.eldenringcompass.icon_initial").getString();
         }
+        return icons.stream()
+            .filter(i -> i.id().equals(currentIconId))
+            .findFirst()
+            .map(IconPickerScreen::iconDisplayLabel)
+            .orElse(currentIconId);
     }
 
     @Override
@@ -172,8 +220,10 @@ public final class IconPickerScreen extends Screen {
             int totalItems = 1 + icons.size();
             int gridW = COLS * CELL_SIZE + (COLS - 1) * CELL_GAP;
             int gridH = ROWS * CELL_SIZE + (ROWS - 1) * CELL_GAP;
+            int panelH = gridH + 104;
+            int panelY = Math.max(10, (this.height - panelH) / 2);
             int startX = this.width / 2 - gridW / 2;
-            int startY = Math.max(42, this.height / 2 - gridH / 2 - 8);
+            int startY = panelY + 42;
 
             int firstIdx = page * PAGE_SIZE;
             int lastIdx = Math.min(totalItems, firstIdx + PAGE_SIZE);

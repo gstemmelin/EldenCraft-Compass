@@ -24,7 +24,6 @@ public final class KeybindRegistrar {
 
     private static KeyMapping openWaypointsKey;
     private static KeyMapping quickWaypointKey;
-    private static KeyMapping toggleDegreesKey;
     private static KeyMapping openConfigKey;
 
     private static boolean wasPlayerAlive = true;
@@ -45,13 +44,6 @@ public final class KeybindRegistrar {
             "key.eldenringcompass.quick_waypoint",
             InputConstants.Type.KEYSYM,
             InputConstants.KEY_N,
-            CATEGORY
-        ));
-
-        toggleDegreesKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.eldenringcompass.toggle_degrees",
-            InputConstants.Type.KEYSYM,
-            InputConstants.KEY_J,
             CATEGORY
         ));
 
@@ -80,7 +72,6 @@ public final class KeybindRegistrar {
             // Drain pending clicks so they do not fire upon joining a world
             while (openWaypointsKey.consumeClick()) {}
             while (quickWaypointKey.consumeClick()) {}
-            while (toggleDegreesKey.consumeClick()) {}
             while (openConfigKey.consumeClick()) {}
             return;
         }
@@ -94,18 +85,6 @@ public final class KeybindRegistrar {
 
         while (quickWaypointKey.consumeClick()) {
             openQuickWaypointScreen(mc, core);
-        }
-
-        while (toggleDegreesKey.consumeClick()) {
-            boolean next = !core.settings().showHeadingDegrees;
-            core.settings().showHeadingDegrees = next;
-            core.saveSettings();
-            if (mc.player != null) {
-                Component msg = Component.translatable(
-                    next ? "msg.eldenringcompass.degrees_on" : "msg.eldenringcompass.degrees_off"
-                );
-                mc.player.sendOverlayMessage(msg);
-            }
         }
 
         while (openConfigKey.consumeClick()) {

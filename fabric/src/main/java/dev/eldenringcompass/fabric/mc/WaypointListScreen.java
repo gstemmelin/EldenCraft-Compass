@@ -1,7 +1,7 @@
 package dev.eldenringcompass.fabric.mc;
 
 import dev.eldenringcompass.core.EldenRingCompassCore;
-import dev.eldenringcompass.core.style.IconColorMode;
+import dev.eldenringcompass.core.style.CompassStyle;
 import dev.eldenringcompass.core.style.StyleRegistry;
 import dev.eldenringcompass.core.waypoint.Waypoint;
 import dev.eldenringcompass.core.waypoint.WaypointPalette;
@@ -13,12 +13,14 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * In-game waypoint manager for the active world/server and dimension.
+ * Theme-adaptive in-game waypoint manager for the active world/server and dimension.
  */
 public final class WaypointListScreen extends Screen {
     private static final int PAGE_SIZE = 5;
-    private static final int ROW_HEIGHT = 26;
-    private static final int PANEL_WIDTH = 340;
+    private static final int ROW_HEIGHT = 28;
+    private static final int PANEL_W = 368;
+    private static final int PANEL_H = 228;
+    private static final int PAD_X = 14;
 
     private final Screen parent;
     private final EldenRingCompassCore core;
@@ -28,6 +30,10 @@ public final class WaypointListScreen extends Screen {
         super(Component.translatable("screen.eldenringcompass.waypoints_title"));
         this.parent = parent;
         this.core = core;
+    }
+
+    private CompassStyle activeStyle() {
+        return StyleRegistry.get(core.settings().styleId);
     }
 
     @Override
@@ -42,90 +48,105 @@ public final class WaypointListScreen extends Screen {
             page = maxPage;
         }
 
-        int centerX = this.width / 2;
-        int leftX = centerX - PANEL_WIDTH / 2;
-        int startY = 44;
+        int panelX = (this.width - PANEL_W) / 2;
+        int panelY = Math.max(10, (this.height - PANEL_H) / 2);
+        int leftX = panelX + PAD_X;
+        int btnRight = panelX + PANEL_W - PAD_X;
+        int startY = panelY + 42;
 
         int startIdx = page * PAGE_SIZE;
         int endIdx = Math.min(list.size(), startIdx + PAGE_SIZE);
 
         for (int i = startIdx; i < endIdx; i++) {
             Waypoint wp = list.get(i);
-            int rowY = startY + (i - startIdx) * ROW_HEIGHT;
-            int btnRight = leftX + PANEL_WIDTH;
+            int rowY = startY + (i - startIdx) * ROW_HEIGHT + 3;
 
-            // Delete button
-            addRenderableWidget(Button.builder(
+            addRenderableWidget(ThemedButton.create(
+                btnRight - 22, rowY, 20, 18,
                 Component.translatable("gui.eldenringcompass.delete_short"),
                 btn -> {
                     core.waypoints().delete(wp.id());
                     init();
-                }
-            ).bounds(btnRight - 22, rowY, 22, 20).build());
+                },
+                this::activeStyle
+            ));
 
-            // Edit button
-            addRenderableWidget(Button.builder(
+            addRenderableWidget(ThemedButton.create(
+                btnRight - 66, rowY, 42, 18,
                 Component.translatable("gui.eldenringcompass.edit"),
-                btn -> this.minecraft.gui.setScreen(new WaypointEditScreen(this, core, wp, false))
-            ).bounds(btnRight - 66, rowY, 42, 20).build());
+                btn -> this.minecraft.gui.setScreen(new WaypointEditScreen(this, core, wp, false)),
+                this::activeStyle
+            ));
 
-            // Hide / Show toggle
-            addRenderableWidget(Button.builder(
+            addRenderableWidget(ThemedButton.create(
+                btnRight - 120, rowY, 52, 18,
                 Component.translatable(wp.visible() ? "gui.eldenringcompass.hide" : "gui.eldenringcompass.show"),
                 btn -> {
                     core.waypoints().toggleVisibility(wp.id());
                     init();
-                }
-            ).bounds(btnRight - 118, rowY, 50, 20).build());
+                },
+                this::activeStyle
+            ));
         }
 
-        int footerY = Math.max(startY + PAGE_SIZE * ROW_HEIGHT + 12, this.height - 56);
-
-        // Paging buttons
+        int footerY = panelY + PANEL_H - 28;
         if (maxPage > 0) {
-            Button prev = Button.builder(Component.literal("<"), btn -> {
-                if (page > 0) {
-                    page--;
-                    init();
-                }
-            }).bounds(leftX, footerY - 24, 24, 20).build();
+            Button prev = ThemedButton.create(
+                leftX, footerY - 22, 22, 18,
+                Component.literal("<"),
+                btn -> {
+                    if (page > 0) {
+                        page--;
+                        init();
+                    }
+                },
+                this::activeStyle
+            );
             prev.active = page > 0;
             addRenderableWidget(prev);
 
-            Button next = Button.builder(Component.literal(">"), btn -> {
-                if (page < maxPage) {
-                    page++;
-                    init();
-                }
-            }).bounds(leftX + PANEL_WIDTH - 24, footerY - 24, 24, 20).build();
+            Button next = ThemedButton.create(
+                btnRight - 22, footerY - 22, 22, 18,
+                Component.literal(">"),
+                btn -> {
+                    if (page < maxPage) {
+                        page++;
+                        init();
+                    }
+                },
+                this::activeStyle
+            );
             next.active = page < maxPage;
             addRenderableWidget(next);
         }
 
-        // Bottom actions: New Waypoint | Styles | Degrees Toggle | Close
-        addRenderableWidget(Button.builder(
+        addRenderableWidget(ThemedButton.primary(
+            leftX, footerY, 96, 20,
             Component.translatable("gui.eldenringcompass.new_waypoint"),
-            btn -> openNewWaypoint()
-        ).bounds(leftX, footerY, 102, 20).build());
+            btn -> openNewWaypoint(),
+            this::activeStyle
+        ));
 
-        addRenderableWidget(Button.builder(
+        addRenderableWidget(ThemedButton.create(
+            leftX + 102, footerY, 72, 20,
             Component.translatable("gui.eldenringcompass.styles"),
-            btn -> this.minecraft.gui.setScreen(new StyleSelectorScreen(this, core))
-        ).bounds(leftX + 106, footerY, 72, 20).build());
+            btn -> this.minecraft.gui.setScreen(new StyleSelectorScreen(this, core)),
+            this::activeStyle
+        ));
 
-        addRenderableWidget(Button.builder(
-            degreesToggleLabel(),
-            btn -> {
-                core.settings().showHeadingDegrees = !core.settings().showHeadingDegrees;
-                core.saveSettings();
-                btn.setMessage(degreesToggleLabel());
-            }
-        ).bounds(leftX + 182, footerY, 92, 20).build());
+        addRenderableWidget(ThemedButton.create(
+            leftX + 180, footerY, 76, 20,
+            Component.translatable("gui.eldenringcompass.settings"),
+            btn -> this.minecraft.gui.setScreen(new ConfigScreen(this, core)),
+            this::activeStyle
+        ));
 
-        addRenderableWidget(Button.builder(
+        addRenderableWidget(ThemedButton.create(
+            btnRight - 76, footerY, 76, 20,
             Component.translatable("gui.eldenringcompass.close"),
-            btn -> onClose()
-        ).bounds(leftX + 278, footerY, 62, 20).build());
+            btn -> onClose(),
+            this::activeStyle
+        ));
     }
 
     private void openNewWaypoint() {
@@ -150,59 +171,69 @@ public final class WaypointListScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        CompassStyle style = activeStyle();
+        graphics.fill(0, 0, this.width, this.height, ThemeChrome.dimBackdrop(style));
 
+        int panelX = (this.width - PANEL_W) / 2;
+        int panelY = Math.max(10, (this.height - PANEL_H) / 2);
         int centerX = this.width / 2;
-        int leftX = centerX - PANEL_WIDTH / 2;
-        int startY = 44;
+        int leftX = panelX + PAD_X;
+        int innerW = PANEL_W - PAD_X * 2;
+        int startY = panelY + 42;
         String dimension = activeDimension();
         List<Waypoint> list = core.waypoints().listForDimension(dimension);
 
-        graphics.centeredText(this.font, this.title, centerX, 16, 0xFFEBD9B4);
-        graphics.centeredText(this.font, Component.literal(dimension), centerX, 28, 0xFF9C8E72);
+        ThemeChrome.drawPanel(graphics, style, panelX, panelY, PANEL_W, PANEL_H);
+        ThemeChrome.drawHeader(
+            graphics, this.font, style, this.title,
+            Component.literal(dimension),
+            centerX, panelY + 11, PANEL_W
+        );
 
         if (list.isEmpty()) {
             graphics.centeredText(
                 this.font,
                 Component.translatable("screen.eldenringcompass.no_waypoints"),
                 centerX,
-                startY + 46,
-                0xFFB8A98A
+                startY + 56,
+                ThemeChrome.mutedTextColor(style)
             );
-            return;
-        }
+        } else {
+            int maxPage = Math.max(0, (list.size() - 1) / PAGE_SIZE);
+            int startIdx = page * PAGE_SIZE;
+            int endIdx = Math.min(list.size(), startIdx + PAGE_SIZE);
 
-        int maxPage = Math.max(0, (list.size() - 1) / PAGE_SIZE);
-        int startIdx = page * PAGE_SIZE;
-        int endIdx = Math.min(list.size(), startIdx + PAGE_SIZE);
+            for (int i = startIdx; i < endIdx; i++) {
+                Waypoint wp = list.get(i);
+                int rowY = startY + (i - startIdx) * ROW_HEIGHT;
+                boolean hovered = mouseX >= leftX && mouseX <= leftX + innerW && mouseY >= rowY && mouseY <= rowY + 24;
 
-        for (int i = startIdx; i < endIdx; i++) {
-            Waypoint wp = list.get(i);
-            int rowY = startY + (i - startIdx) * ROW_HEIGHT;
+                graphics.fill(leftX, rowY, leftX + innerW, rowY + 24, ThemeChrome.surfaceFill(style, hovered));
+                graphics.outline(leftX, rowY, innerW, 24, ThemeChrome.borderColor(style, hovered));
 
-            // Waypoint PNG icon or fallback color badge with initial
-            float alpha = wp.visible() ? 1.0f : 0.4f;
-            IconColorMode mode = StyleRegistry.get(core.settings().styleId).iconColorMode();
-            if (!FabricIconManager.drawIcon(graphics, wp.iconId(), leftX, rowY + 2, 18, alpha, mode, wp.color())) {
-                int baseArgb = wp.resolveBadgeArgb(StyleRegistry.get(core.settings().styleId).reticleColor());
-                int badgeColor = wp.visible() ? baseArgb : (0x66000000 | (baseArgb & 0x00FFFFFF));
-                graphics.fill(leftX - 1, rowY + 1, leftX + 19, rowY + 21, 0xCC14110D);
-                graphics.fill(leftX, rowY + 2, leftX + 18, rowY + 20, badgeColor);
-                graphics.centeredText(this.font, wp.initial(), leftX + 9, rowY + 7, 0xFFFFFFFF);
+                float alpha = wp.visible() ? 1.0f : 0.45f;
+                if (!FabricIconManager.drawIcon(graphics, wp.iconId(), leftX + 4, rowY + 3, 18, alpha, style.iconColorMode(), wp.color())) {
+                    int badgeRgb = wp.resolveBadgeArgb(style.reticleColor());
+                    ThemeChrome.drawInitialBadge(graphics, this.font, style, wp.initial(), leftX + 4, rowY + 3, 18, badgeRgb, alpha);
+                }
+
+                int nameColor = wp.visible() ? ThemeChrome.titleColor(style) : ThemeChrome.mutedTextColor(style);
+                String name = wp.deathWaypoint()
+                    ? wp.name() + " · " + Component.translatable("badge.eldenringcompass.death").getString()
+                    : wp.name();
+                String coords = String.format("%d, %d, %d", Math.round(wp.x()), Math.round(wp.y()), Math.round(wp.z()));
+                graphics.text(this.font, name, leftX + 27, rowY + 3, nameColor, true);
+                graphics.text(this.font, coords, leftX + 27, rowY + 13, ThemeChrome.mutedTextColor(style), false);
             }
 
-            // Name & coordinates
-            int nameColor = wp.visible() ? 0xFFF3E6C8 : 0xFF888888;
-            String coords = String.format("%d, %d, %d", Math.round(wp.x()), Math.round(wp.y()), Math.round(wp.z()));
-            graphics.text(this.font, wp.name(), leftX + 24, rowY + 2, nameColor, true);
-            graphics.text(this.font, coords, leftX + 24, rowY + 12, 0xFF9C8E72, true);
+            if (maxPage > 0) {
+                int footerY = panelY + PANEL_H - 28;
+                String pageLabel = (page + 1) + " / " + (maxPage + 1);
+                graphics.centeredText(this.font, pageLabel, centerX, footerY - 17, ThemeChrome.labelColor(style));
+            }
         }
 
-        if (maxPage > 0) {
-            int footerY = Math.max(startY + PAGE_SIZE * ROW_HEIGHT + 12, this.height - 56);
-            String pageLabel = (page + 1) + " / " + (maxPage + 1);
-            graphics.centeredText(this.font, pageLabel, centerX, footerY - 18, 0xFFD0C4AA);
-        }
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -217,12 +248,5 @@ public final class WaypointListScreen extends Screen {
 
     private String activeDimension() {
         return FabricWorldContext.get().dimensionId().orElse("minecraft:overworld");
-    }
-
-    private Component degreesToggleLabel() {
-        boolean on = core.settings().showHeadingDegrees;
-        return Component.translatable(
-            on ? "gui.eldenringcompass.degrees_on" : "gui.eldenringcompass.degrees_off"
-        );
     }
 }

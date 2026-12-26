@@ -50,6 +50,10 @@ class CompassMathTest {
 
         assertEquals(0x80FFFFFF, CompassMath.withAlpha(0xFFFFFFFF, 0.5f));
         assertEquals(0x00123456, CompassMath.withAlpha(0xFF123456, 0.0f));
+
+        // High-contrast ink picks dark text on bright backgrounds and light text on dark backgrounds
+        assertEquals(0xFF14161A, CompassMath.contrastTextColor(0xFFE6EAF0));
+        assertEquals(0xFFF7F8FA, CompassMath.contrastTextColor(0xFF1A1612));
     }
 
     @Test

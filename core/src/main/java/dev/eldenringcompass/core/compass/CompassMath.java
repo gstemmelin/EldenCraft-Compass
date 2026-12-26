@@ -102,4 +102,33 @@ public final class CompassMath {
         int newAlpha = Math.round(baseAlpha * clamped);
         return (newAlpha << 24) | (argb & 0x00FFFFFF);
     }
+
+    /**
+     * Picks high-contrast dark or light ink for text drawn on top of an ARGB background color.
+     */
+    public static int contrastTextColor(int bgArgb) {
+        int r = (bgArgb >>> 16) & 0xFF;
+        int g = (bgArgb >>> 8) & 0xFF;
+        int b = bgArgb & 0xFF;
+        double luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+        return luminance > 0.58 ? 0xFF14161A : 0xFFF7F8FA;
+    }
+
+    /**
+     * Blends two RGB/ARGB colors by {@code factor} in {@code [0, 1]} (preserving alpha from {@code base}).
+     */
+    public static int blendRgb(int baseArgb, int targetArgb, float factor) {
+        float t = Math.max(0.0f, Math.min(1.0f, factor));
+        int a = (baseArgb >>> 24) & 0xFF;
+        int r1 = (baseArgb >>> 16) & 0xFF;
+        int g1 = (baseArgb >>> 8) & 0xFF;
+        int b1 = baseArgb & 0xFF;
+        int r2 = (targetArgb >>> 16) & 0xFF;
+        int g2 = (targetArgb >>> 8) & 0xFF;
+        int b2 = targetArgb & 0xFF;
+        int r = Math.round(r1 + (r2 - r1) * t);
+        int g = Math.round(g1 + (g2 - g1) * t);
+        int b = Math.round(b1 + (b2 - b1) * t);
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
 }

@@ -59,6 +59,10 @@ public final class HudEditorScreen extends Screen {
         this.draft = core.settings().copy();
     }
 
+    private CompassStyle activeStyle() {
+        return StyleRegistry.get(draft.styleId);
+    }
+
     @Override
     protected void init() {
         clearWidgets();
@@ -78,38 +82,49 @@ public final class HudEditorScreen extends Screen {
         opacityBox = createNumericField(startX + (boxW + gap) * 5, panelY, boxW, "Opacity", this::applyNumericFields);
 
         int btnY = panelY + 26;
-        anchorButton = Button.builder(anchorLabel(), btn -> {
-            HudRect before = draft.resolveRect(this.width, this.height);
-            draft.anchor = draft.anchor.next();
-            draft.setScreenPosition(this.width, this.height, before.x(), before.y());
-            btn.setMessage(anchorLabel());
-            syncFieldsFromDraft();
-        }).bounds(centerX - 180, btnY, 130, 20).build();
+        anchorButton = ThemedButton.create(
+            centerX - 180, btnY, 130, 20,
+            anchorLabel(),
+            btn -> {
+                HudRect before = draft.resolveRect(this.width, this.height);
+                draft.anchor = draft.anchor.next();
+                draft.setScreenPosition(this.width, this.height, before.x(), before.y());
+                btn.setMessage(anchorLabel());
+                syncFieldsFromDraft();
+            },
+            this::activeStyle
+        );
         addRenderableWidget(anchorButton);
 
-        addRenderableWidget(Button.builder(
+        addRenderableWidget(ThemedButton.create(
+            centerX - 44, btnY, 72, 20,
             Component.translatable("gui.eldenringcompass.reset"),
             btn -> {
                 draft.resetHudLayout();
                 anchorButton.setMessage(anchorLabel());
                 syncFieldsFromDraft();
-            }
-        ).bounds(centerX - 44, btnY, 72, 20).build());
+            },
+            this::activeStyle
+        ));
 
-        addRenderableWidget(Button.builder(
+        addRenderableWidget(ThemedButton.create(
+            centerX + 34, btnY, 70, 20,
+            Component.translatable("gui.eldenringcompass.cancel"),
+            btn -> onClose(),
+            this::activeStyle
+        ));
+
+        addRenderableWidget(ThemedButton.primary(
+            centerX + 110, btnY, 70, 20,
             Component.translatable("gui.eldenringcompass.save"),
             btn -> {
                 applyNumericFields();
                 core.settings().copyLayoutFrom(draft);
                 core.saveSettings();
                 onClose();
-            }
-        ).bounds(centerX + 34, btnY, 70, 20).build());
-
-        addRenderableWidget(Button.builder(
-            Component.translatable("gui.eldenringcompass.cancel"),
-            btn -> onClose()
-        ).bounds(centerX + 110, btnY, 70, 20).build());
+            },
+            this::activeStyle
+        ));
 
         syncFieldsFromDraft();
     }
@@ -159,14 +174,16 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        CompassStyle style = activeStyle();
+        int guideColor = (0x33000000) | (style.reticleColor() & 0x00FFFFFF);
+
         // Subtle viewport center crosshairs to make manual alignment easy
         int cx = this.width / 2;
         int cy = this.height / 2;
-        graphics.fill(cx, 0, cx + 1, this.height, 0x33EBD9B4);
-        graphics.fill(0, cy, this.width, cy + 1, 0x33EBD9B4);
+        graphics.fill(cx, 0, cx + 1, this.height, guideColor);
+        graphics.fill(0, cy, this.width, cy + 1, guideColor);
 
         HudRect rect = draft.resolveRect(this.width, this.height);
-        CompassStyle style = StyleRegistry.get(draft.styleId);
 
         double previewYaw = 180.0;
         FabricIconManager.ensureLoaded(core);
@@ -188,13 +205,12 @@ public final class HudEditorScreen extends Screen {
         );
 
         // Selection frame & 8 resize handles
-        graphics.outline(rect.x() - 1, rect.y() - 1, rect.width() + 2, rect.height() + 2, 0xFFEBD9B4);
-        drawHandles(graphics, rect);
+        graphics.outline(rect.x() - 1, rect.y() - 1, rect.width() + 2, rect.height() + 2, style.reticleColor());
+        drawHandles(graphics, style, rect);
 
         // Bottom control bar backdrop
-        int panelY = this.height - 92;
-        graphics.fill(cx - 200, panelY, cx + 200, this.height - 14, 0xBB100E0B);
-        graphics.outline(cx - 200, panelY, 400, this.height - 14 - panelY, 0x999E824D);
+        int panelY = this.height - 96;
+        ThemeChrome.drawPanel(graphics, style, cx - 196, panelY, 392, 82);
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
@@ -202,39 +218,40 @@ public final class HudEditorScreen extends Screen {
         int boxW = 54;
         int gap = 6;
         int startX = cx - (boxW * 6 + gap * 5) / 2;
-        int labelY = this.height - 86;
-        graphics.text(this.font, Component.literal("X"), startX, labelY, 0xFFD0C4AA, true);
-        graphics.text(this.font, Component.literal("Y"), startX + (boxW + gap), labelY, 0xFFD0C4AA, true);
-        graphics.text(this.font, Component.translatable("editor.eldenringcompass.width"), startX + (boxW + gap) * 2, labelY, 0xFFD0C4AA, true);
-        graphics.text(this.font, Component.translatable("editor.eldenringcompass.height"), startX + (boxW + gap) * 3, labelY, 0xFFD0C4AA, true);
-        graphics.text(this.font, Component.translatable("editor.eldenringcompass.scale"), startX + (boxW + gap) * 4, labelY, 0xFFD0C4AA, true);
-        graphics.text(this.font, Component.translatable("editor.eldenringcompass.opacity"), startX + (boxW + gap) * 5, labelY, 0xFFD0C4AA, true);
+        int labelY = this.height - 87;
+        int lblColor = ThemeChrome.mutedTextColor(style);
+        graphics.text(this.font, Component.literal("X"), startX, labelY, lblColor, false);
+        graphics.text(this.font, Component.literal("Y"), startX + (boxW + gap), labelY, lblColor, false);
+        graphics.text(this.font, Component.translatable("editor.eldenringcompass.width"), startX + (boxW + gap) * 2, labelY, lblColor, false);
+        graphics.text(this.font, Component.translatable("editor.eldenringcompass.height"), startX + (boxW + gap) * 3, labelY, lblColor, false);
+        graphics.text(this.font, Component.translatable("editor.eldenringcompass.scale"), startX + (boxW + gap) * 4, labelY, lblColor, false);
+        graphics.text(this.font, Component.translatable("editor.eldenringcompass.opacity"), startX + (boxW + gap) * 5, labelY, lblColor, false);
 
         graphics.centeredText(
             this.font,
             Component.translatable("screen.eldenringcompass.editor_hint"),
             cx,
-            this.height - 104,
-            0xFFD9C7A3
+            this.height - 108,
+            ThemeChrome.labelColor(style)
         );
     }
 
-    private void drawHandles(GuiGraphicsExtractor graphics, HudRect r) {
+    private void drawHandles(GuiGraphicsExtractor graphics, CompassStyle style, HudRect r) {
         int mx = (r.x() + r.right()) / 2;
         int my = (r.y() + r.bottom()) / 2;
-        drawHandle(graphics, r.x(), r.y());
-        drawHandle(graphics, mx, r.y());
-        drawHandle(graphics, r.right(), r.y());
-        drawHandle(graphics, r.x(), my);
-        drawHandle(graphics, r.right(), my);
-        drawHandle(graphics, r.x(), r.bottom());
-        drawHandle(graphics, mx, r.bottom());
-        drawHandle(graphics, r.right(), r.bottom());
+        drawHandle(graphics, style, r.x(), r.y());
+        drawHandle(graphics, style, mx, r.y());
+        drawHandle(graphics, style, r.right(), r.y());
+        drawHandle(graphics, style, r.x(), my);
+        drawHandle(graphics, style, r.right(), my);
+        drawHandle(graphics, style, r.x(), r.bottom());
+        drawHandle(graphics, style, mx, r.bottom());
+        drawHandle(graphics, style, r.right(), r.bottom());
     }
 
-    private void drawHandle(GuiGraphicsExtractor graphics, int hx, int hy) {
-        graphics.fill(hx - HANDLE_HALF, hy - HANDLE_HALF, hx + HANDLE_HALF, hy + HANDLE_HALF, 0xFF14110D);
-        graphics.fill(hx - HANDLE_HALF + 1, hy - HANDLE_HALF + 1, hx + HANDLE_HALF - 1, hy + HANDLE_HALF - 1, 0xFFEBD9B4);
+    private void drawHandle(GuiGraphicsExtractor graphics, CompassStyle style, int hx, int hy) {
+        graphics.fill(hx - HANDLE_HALF, hy - HANDLE_HALF, hx + HANDLE_HALF, hy + HANDLE_HALF, style.badgeOutlineColor());
+        graphics.fill(hx - HANDLE_HALF + 1, hy - HANDLE_HALF + 1, hx + HANDLE_HALF - 1, hy + HANDLE_HALF - 1, style.reticleColor());
     }
 
     @Override

@@ -8,18 +8,19 @@ import dev.eldenringcompass.core.waypoint.Waypoint;
 import dev.eldenringcompass.core.waypoint.WaypointPalette;
 import dev.eldenringcompass.core.waypoint.WaypointProjection;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * In-game selector for compass styles ({@link StyleRegistry}) with a live preview.
- * Dynamically lists all registered styles so new styles appear automatically.
+ * Theme-adaptive style selector with live animated preview.
+ * Selecting a style previews the entire screen chrome, buttons, compass bar, and icons immediately.
  */
 public final class StyleSelectorScreen extends Screen {
     private static final int PREVIEW_WIDTH = 260;
     private static final int PREVIEW_HEIGHT = 20;
+    private static final int PANEL_W = 328;
+    private static final int PANEL_H = 186;
 
     private final Screen parent;
     private final EldenRingCompassCore core;
@@ -34,75 +35,87 @@ public final class StyleSelectorScreen extends Screen {
         this.selectedStyleId = this.originalStyleId;
     }
 
+    private CompassStyle previewStyle() {
+        return StyleRegistry.get(selectedStyleId);
+    }
+
     @Override
     protected void init() {
         clearWidgets();
         List<CompassStyle> styles = StyleRegistry.all();
+        int panelY = Math.max(12, (this.height - PANEL_H) / 2);
         int centerX = this.width / 2;
-        int btnWidth = 100;
+
+        int btnWidth = 92;
         int gap = 8;
         int totalWidth = styles.size() * btnWidth + Math.max(0, styles.size() - 1) * gap;
         int startX = centerX - totalWidth / 2;
-        int buttonsY = this.height / 2 + 12;
+        int buttonsY = panelY + 118;
 
         for (int i = 0; i < styles.size(); i++) {
             CompassStyle style = styles.get(i);
             boolean active = style.id().equals(selectedStyleId);
-            Component label = active
-                ? Component.literal("[ ").append(Component.translatable(style.translationKey())).append(" ]")
-                : Component.translatable(style.translationKey());
-            addRenderableWidget(Button.builder(label, btn -> {
-                selectedStyleId = style.id();
-                init();
-            }).bounds(startX + i * (btnWidth + gap), buttonsY, btnWidth, 22).build());
+            Component label = Component.translatable(style.translationKey());
+            addRenderableWidget(active
+                ? ThemedButton.primary(startX + i * (btnWidth + gap), buttonsY, btnWidth, 22, label, btn -> {
+                    selectedStyleId = style.id();
+                    init();
+                }, this::previewStyle)
+                : ThemedButton.create(startX + i * (btnWidth + gap), buttonsY, btnWidth, 22, label, btn -> {
+                    selectedStyleId = style.id();
+                    init();
+                }, this::previewStyle)
+            );
         }
 
-        int footerY = buttonsY + 38;
-        addRenderableWidget(Button.builder(
+        int footerY = panelY + PANEL_H - 30;
+        addRenderableWidget(ThemedButton.create(
+            centerX - 102, footerY, 96, 20,
+            Component.translatable("gui.eldenringcompass.cancel"),
+            btn -> {
+                core.settings().styleId = originalStyleId;
+                onClose();
+            },
+            this::previewStyle
+        ));
+
+        addRenderableWidget(ThemedButton.primary(
+            centerX + 6, footerY, 96, 20,
             Component.translatable("gui.eldenringcompass.save"),
             btn -> {
                 core.settings().styleId = selectedStyleId;
                 core.saveSettings();
                 onClose();
-            }
-        ).bounds(centerX - 104, footerY, 100, 20).build());
-
-        addRenderableWidget(Button.builder(
-            Component.translatable("gui.eldenringcompass.cancel"),
-            btn -> {
-                core.settings().styleId = originalStyleId;
-                onClose();
-            }
-        ).bounds(centerX + 4, footerY, 100, 20).build());
+            },
+            this::previewStyle
+        ));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        CompassStyle style = previewStyle();
+        graphics.fill(0, 0, this.width, this.height, ThemeChrome.dimBackdrop(style));
 
+        int panelX = (this.width - PANEL_W) / 2;
+        int panelY = Math.max(12, (this.height - PANEL_H) / 2);
         int centerX = this.width / 2;
-        CompassStyle previewStyle = StyleRegistry.get(selectedStyleId);
 
-        graphics.centeredText(this.font, this.title, centerX, this.height / 2 - 78, 0xFFEBD9B4);
-        graphics.centeredText(
-            this.font,
+        ThemeChrome.drawPanel(graphics, style, panelX, panelY, PANEL_W, PANEL_H);
+        ThemeChrome.drawHeader(
+            graphics, this.font, style, this.title,
             Component.translatable("screen.eldenringcompass.styles_preview"),
-            centerX,
-            this.height / 2 - 60,
-            0xFFB8A98A
+            centerX, panelY + 11, PANEL_W
         );
 
         int previewX = centerX - PREVIEW_WIDTH / 2;
-        int previewY = this.height / 2 - 42;
+        int previewY = panelY + 56;
 
-        // Subtle preview frame backdrop so translucent styles are easy to compare
-        graphics.fill(previewX - 12, previewY - 10, previewX + PREVIEW_WIDTH + 12, previewY + PREVIEW_HEIGHT + 28, 0x44222830);
-        graphics.outline(previewX - 12, previewY - 10, PREVIEW_WIDTH + 24, PREVIEW_HEIGHT + 38, 0x55888888);
+        // Subtle preview showcase container
+        graphics.fill(previewX - 14, previewY - 12, previewX + PREVIEW_WIDTH + 14, previewY + PREVIEW_HEIGHT + 30, 0x33181E24);
+        graphics.outline(previewX - 14, previewY - 12, PREVIEW_WIDTH + 28, PREVIEW_HEIGHT + 42, ThemeChrome.dividerColor(style));
 
-        // Gentle sweeping yaw to demonstrate edge fading & movement
         double sweepYaw = 180.0 + Math.sin(System.currentTimeMillis() / 1600.0) * 18.0;
 
-        // Sample waypoints so every style token (badge/icon, arrows, focused label) is visible
         FabricIconManager.ensureLoaded(core);
         List<WaypointProjection> sampleWaypoints = List.of(
             new WaypointProjection(
@@ -122,18 +135,12 @@ public final class StyleSelectorScreen extends Screen {
         );
 
         CompassHudRenderer.renderBar(
-            graphics,
-            this.font,
-            previewStyle,
-            previewX,
-            previewY,
-            PREVIEW_WIDTH,
-            PREVIEW_HEIGHT,
-            sweepYaw,
-            sampleWaypoints,
-            core.settings(),
-            1.0f
+            graphics, this.font, style,
+            previewX, previewY, PREVIEW_WIDTH, PREVIEW_HEIGHT,
+            sweepYaw, sampleWaypoints, core.settings(), 1.0f
         );
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

@@ -409,22 +409,16 @@ public final class CompassHudRenderer implements HudElement {
             }
 
             if (!drewIcon) {
-                graphics.fill(wx - half - 1, top - 1, wx + half + 1, bottom + 1, outlineColor);
-                graphics.fill(wx - half, top, wx + half, bottom, badgeColor);
+                ThemeChrome.drawInitialBadge(
+                    graphics, font, style, proj.waypoint().initial(),
+                    wx - half, top, half * 2,
+                    proj.waypoint().resolveBadgeArgb(style.reticleColor()),
+                    fade
+                );
                 if (proj.focused()) {
                     int rim = CompassMath.withAlpha(style.reticleColor(), fade * 0.9f);
                     graphics.outline(wx - half - 1, top - 1, (half + 1) * 2, (half + 1) * 2, rim);
                 }
-
-                String initial = proj.waypoint().initial();
-                float scale = proj.focused() ? 0.8f : 0.7f;
-                int textW = font.width(initial);
-                Matrix3x2fStack pose = graphics.pose();
-                pose.pushMatrix();
-                pose.translate(wx, barCenterY - font.lineHeight * scale * 0.5f + 0.5f);
-                pose.scale(scale, scale);
-                graphics.text(font, initial, Math.round(-textW * 0.5f), 0, letterColor, true);
-                pose.popMatrix();
             }
 
             if (showArrows && proj.elevation() != ElevationDirection.NONE) {
