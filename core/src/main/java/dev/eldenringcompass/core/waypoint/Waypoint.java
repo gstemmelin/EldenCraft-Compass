@@ -1,0 +1,74 @@
+package dev.eldenringcompass.core.waypoint;
+
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Immutable waypoint definition scoped to a world/server and dimension.
+ */
+public record Waypoint(
+    String id,
+    String name,
+    double x,
+    double y,
+    double z,
+    String dimension,
+    int color,
+    String iconId,
+    boolean visible
+) {
+    public Waypoint {
+        id = (id == null || id.isBlank()) ? UUID.randomUUID().toString() : id;
+        name = (name == null || name.isBlank()) ? "Waypoint" : name.trim();
+        dimension = (dimension == null || dimension.isBlank()) ? "minecraft:overworld" : dimension;
+        color = color & 0x00FFFFFF;
+        iconId = iconId == null ? "" : iconId.trim();
+    }
+
+    public static Waypoint create(
+        String name,
+        double x,
+        double y,
+        double z,
+        String dimension,
+        int color,
+        String iconId,
+        boolean visible
+    ) {
+        return new Waypoint(UUID.randomUUID().toString(), name, x, y, z, dimension, color, iconId, visible);
+    }
+
+    public Waypoint withVisible(boolean newVisible) {
+        return new Waypoint(id, name, x, y, z, dimension, color, iconId, newVisible);
+    }
+
+    /**
+     * Returns the uppercase first code point of the waypoint name, used as a fallback
+     * marker until custom PNG icons are configured.
+     */
+    public String initial() {
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()) {
+            return "?";
+        }
+        int cp = trimmed.codePointAt(0);
+        return new String(Character.toChars(Character.toUpperCase(cp)));
+    }
+
+    public int argbColor() {
+        return 0xFF000000 | (color & 0x00FFFFFF);
+    }
+
+    public Waypoint updated(
+        String newName,
+        double newX,
+        double newY,
+        double newZ,
+        int newColor,
+        String newIconId,
+        boolean newVisible
+    ) {
+        Objects.requireNonNull(newName, "newName");
+        return new Waypoint(id, newName, newX, newY, newZ, dimension, newColor, newIconId, newVisible);
+    }
+}

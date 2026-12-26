@@ -1,5 +1,9 @@
 {
   "key.category.eldenringcompass.general": "Elden Ring Compass",
+  "key.eldenringcompass.waypoints": "Abrir waypoints",
+  "key.eldenringcompass.quick_waypoint": "Nuevo waypoint aquí",
+  "key.eldenringcompass.toggle_degrees": "Mostrar/ocultar grados de rotación",
+
   "direction.eldenringcompass.n": "N",
   "direction.eldenringcompass.ne": "NE",
   "direction.eldenringcompass.e": "E",
@@ -7,5 +11,43 @@
   "direction.eldenringcompass.s": "S",
   "direction.eldenringcompass.sw": "SO",
   "direction.eldenringcompass.w": "O",
-  "direction.eldenringcompass.nw": "NO"
+  "direction.eldenringcompass.nw": "NO",
+
+  "waypoint.eldenringcompass.default_prefix": "Waypoint",
+  "msg.eldenringcompass.degrees_on": "Grados del compás: ACTIVADOS",
+  "msg.eldenringcompass.degrees_off": "Grados del compás: DESACTIVADOS",
+
+  "screen.eldenringcompass.waypoints_title": "Waypoints",
+  "screen.eldenringcompass.no_waypoints": "Todavía no hay waypoints en esta dimensión.",
+  "screen.eldenringcompass.wp_new": "Nuevo waypoint",
+  "screen.eldenringcompass.wp_edit": "Editar waypoint",
+
+  "field.eldenringcompass.name": "Nombre",
+  "field.eldenringcompass.color_value": "Color: %s",
+  "field.eldenringcompass.visible_on": "Visible: SÍ",
+  "field.eldenringcompass.visible_off": "Visible: NO",
+  "field.eldenringcompass.icon_placeholder": "Icono: Inicial (Etapa 6)",
+
+  "gui.eldenringcompass.new_waypoint": "+ Nuevo waypoint",
+  "gui.eldenringcompass.degrees_on": "Grados: SÍ",
+  "gui.eldenringcompass.degrees_off": "Grados: NO",
+  "gui.eldenringcompass.close": "Cerrar",
+  "gui.eldenringcompass.save": "Guardar",
+  "gui.eldenringcompass.cancel": "Cancelar",
+  "gui.eldenringcompass.edit": "Editar",
+  "gui.eldenringcompass.hide": "Ocultar",
+  "gui.eldenringcompass.show": "Mostrar",
+  "gui.eldenringcompass.delete_short": "X",
+
+  "error.eldenringcompass.invalid_coords": "Las coordenadas deben ser números válidos.",
+  "error.eldenringcompass.empty_name": "El nombre no puede estar vacío.",
+
+  "color.eldenringcompass.gold": "Dorado",
+  "color.eldenringcompass.crimson": "Carmesí",
+  "color.eldenringcompass.azure": "Azul",
+  "color.eldenringcompass.emerald": "Esmeralda",
+  "color.eldenringcompass.amber": "Ámbar",
+  "color.eldenringcompass.violet": "Violeta",
+  "color.eldenringcompass.teal": "Turquesa",
+  "color.eldenringcompass.silver": "Plata"
 }
