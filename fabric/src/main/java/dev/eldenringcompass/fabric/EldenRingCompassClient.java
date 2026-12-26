@@ -1,6 +1,7 @@
 package dev.eldenringcompass.fabric;
 
 import dev.eldenringcompass.core.EldenRingCompassCore;
+import dev.eldenringcompass.fabric.mc.HudRegistrar;
 import dev.eldenringcompass.fabric.platform.FabricLogger;
 import dev.eldenringcompass.fabric.platform.FabricPaths;
 import net.fabricmc.api.ClientModInitializer;
@@ -15,6 +16,7 @@ public final class EldenRingCompassClient implements ClientModInitializer {
             new FabricLogger(EldenRingCompassCore.MOD_ID)
         );
         core.initialize();
+        HudRegistrar.register();
     }
 
     public static EldenRingCompassCore core() {

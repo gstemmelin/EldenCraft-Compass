@@ -1,0 +1,105 @@
+package dev.eldenringcompass.core.compass;
+
+/**
+ * Pure math helpers for yaw normalization, world bearing, bar projection, and edge fading.
+ */
+public final class CompassMath {
+    private CompassMath() {}
+
+    /**
+     * Normalizes any angle in degrees into {@code [0, 360)}.
+     */
+    public static double normalizeDegrees(double degrees) {
+        double mod = degrees % 360.0;
+        if (mod < 0.0) {
+            mod += 360.0;
+        }
+        // Guard against -0.0 or floating-point rounding to 360.0
+        return mod >= 360.0 || mod == 0.0 ? 0.0 : mod;
+    }
+
+    /**
+     * Wraps any angle in degrees into {@code [-180, 180)}.
+     */
+    public static double wrapDegrees(double degrees) {
+        double normalized = normalizeDegrees(degrees);
+        return normalized >= 180.0 ? normalized - 360.0 : normalized;
+    }
+
+    /**
+     * Converts Minecraft yaw (South=0, West=90, North=180, East=270)
+     * into standard compass bearing degrees (North=0, East=90, South=180, West=270).
+     */
+    public static double minecraftYawToCompassDegrees(double minecraftYaw) {
+        return normalizeDegrees(minecraftYaw + 180.0);
+    }
+
+    /**
+     * Converts standard compass bearing degrees (North=0, East=90, South=180, West=270)
+     * into Minecraft yaw (South=0, West=90, North=180, East=270).
+     */
+    public static double compassDegreesToMinecraftYaw(double compassDegrees) {
+        return normalizeDegrees(compassDegrees - 180.0);
+    }
+
+    /**
+     * Computes the Minecraft yaw pointing along the horizontal delta {@code (dx, dz)}.
+     */
+    public static double yawToOffset(double dx, double dz) {
+        if (dx == 0.0 && dz == 0.0) {
+            return 0.0;
+        }
+        return normalizeDegrees(Math.toDegrees(Math.atan2(-dx, dz)));
+    }
+
+    /**
+     * Computes Euclidean horizontal distance in blocks.
+     */
+    public static double horizontalDistance(double dx, double dz) {
+        return Math.hypot(dx, dz);
+    }
+
+    /**
+     * Computes the horizontal pixel offset from the center of the compass bar for an
+     * angular difference {@code deltaDegrees = wrapDegrees(targetYaw - playerYaw)}.
+     * Positive values are to the right; negative values are to the left.
+     */
+    public static double angleToOffset(double deltaDegrees, double halfFovDegrees, double halfWidth) {
+        if (halfFovDegrees <= 0.0) {
+            return 0.0;
+        }
+        return (deltaDegrees / halfFovDegrees) * halfWidth;
+    }
+
+    /**
+     * Computes a smooth edge fade multiplier in {@code [0, 1]} for a normalized bar position
+     * where {@code 0} is the center and {@code +/-1} are the outer edges.
+     */
+    public static float edgeFadeFactor(double normalizedPosition, double fadeFraction) {
+        double distanceFromCenter = Math.abs(normalizedPosition);
+        if (distanceFromCenter >= 1.0) {
+            return 0.0f;
+        }
+        double clampedFade = Math.max(0.0, Math.min(0.5, fadeFraction));
+        if (clampedFade == 0.0) {
+            return 1.0f;
+        }
+        double fadeStart = 1.0 - clampedFade;
+        if (distanceFromCenter <= fadeStart) {
+            return 1.0f;
+        }
+        double t = (1.0 - distanceFromCenter) / clampedFade;
+        // Smoothstep easing for a soft gradient falloff
+        return (float) (t * t * (3.0 - 2.0 * t));
+    }
+
+    /**
+     * Multiplies the alpha channel of an ARGB color by {@code multiplier} (clamped to {@code [0, 1]}).
+     */
+    public static int withAlpha(int argb, float multiplier) {
+        float clamped = Math.max(0.0f, Math.min(1.0f, multiplier));
+        int baseAlpha = (argb >>> 24) & 0xFF;
+        int newAlpha = Math.round(baseAlpha * clamped);
+        return (newAlpha << 24) | (argb & 0x00FFFFFF);
+    }
+}
