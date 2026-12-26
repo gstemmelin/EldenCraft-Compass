@@ -31,6 +31,7 @@ public final class WaypointListScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
+        FabricIconManager.ensureLoaded(core);
         String dimension = activeDimension();
         List<Waypoint> list = core.waypoints().listForDimension(dimension);
 
@@ -177,11 +178,14 @@ public final class WaypointListScreen extends Screen {
             Waypoint wp = list.get(i);
             int rowY = startY + (i - startIdx) * ROW_HEIGHT;
 
-            // Color badge with initial
-            int badgeColor = wp.visible() ? wp.argbColor() : (0x66000000 | wp.color());
-            graphics.fill(leftX - 1, rowY + 1, leftX + 19, rowY + 21, 0xCC14110D);
-            graphics.fill(leftX, rowY + 2, leftX + 18, rowY + 20, badgeColor);
-            graphics.centeredText(this.font, wp.initial(), leftX + 9, rowY + 7, 0xFFFFFFFF);
+            // Waypoint PNG icon or fallback color badge with initial
+            float alpha = wp.visible() ? 1.0f : 0.4f;
+            if (!FabricIconManager.drawIcon(graphics, wp.iconId(), leftX, rowY + 2, 18, alpha)) {
+                int badgeColor = wp.visible() ? wp.argbColor() : (0x66000000 | wp.color());
+                graphics.fill(leftX - 1, rowY + 1, leftX + 19, rowY + 21, 0xCC14110D);
+                graphics.fill(leftX, rowY + 2, leftX + 18, rowY + 20, badgeColor);
+                graphics.centeredText(this.font, wp.initial(), leftX + 9, rowY + 7, 0xFFFFFFFF);
+            }
 
             // Name & coordinates
             int nameColor = wp.visible() ? 0xFFF3E6C8 : 0xFF888888;

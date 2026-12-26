@@ -1,6 +1,7 @@
 package dev.eldenringcompass.core;
 
 import dev.eldenringcompass.core.config.CompassSettings;
+import dev.eldenringcompass.core.icon.IconRegistry;
 import dev.eldenringcompass.core.platform.ModLogger;
 import dev.eldenringcompass.core.platform.PlatformPaths;
 import dev.eldenringcompass.core.waypoint.WaypointManager;
@@ -18,6 +19,7 @@ public final class EldenRingCompassCore {
     private final ModLogger logger;
     private final WaypointStorage waypointStorage;
     private final WaypointManager waypoints;
+    private final IconRegistry icons;
     private CompassSettings settings;
 
     public EldenRingCompassCore(PlatformPaths paths, ModLogger logger) {
@@ -25,6 +27,7 @@ public final class EldenRingCompassCore {
         this.logger = Objects.requireNonNull(logger, "logger");
         this.waypointStorage = new WaypointStorage(paths, logger);
         this.waypoints = new WaypointManager(waypointStorage);
+        this.icons = new IconRegistry();
         this.settings = new CompassSettings();
     }
 
@@ -43,6 +46,10 @@ public final class EldenRingCompassCore {
 
     public WaypointManager waypoints() {
         return waypoints;
+    }
+
+    public IconRegistry icons() {
+        return icons;
     }
 
     public CompassSettings settings() {

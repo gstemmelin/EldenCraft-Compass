@@ -101,19 +101,20 @@ public final class StyleSelectorScreen extends Screen {
         // Gentle sweeping yaw to demonstrate edge fading & movement
         double sweepYaw = 180.0 + Math.sin(System.currentTimeMillis() / 1600.0) * 18.0;
 
-        // Sample waypoints so every style token (badge, arrows, focused label) is visible
+        // Sample waypoints so every style token (badge/icon, arrows, focused label) is visible
+        FabricIconManager.ensureLoaded(core);
         List<WaypointProjection> sampleWaypoints = List.of(
             new WaypointProjection(
                 Waypoint.create(
                     Component.translatable("preview.eldenringcompass.sample_grace").getString(),
-                    0, 78, -120, "minecraft:overworld", 0xD9B45A, "", true
+                    0, 78, -120, "minecraft:overworld", 0xD9B45A, "grace", true
                 ),
                 0.0f, 1.0f, 120.0, 0.0, ElevationDirection.UP, true
             ),
             new WaypointProjection(
                 Waypoint.create(
                     Component.translatable("preview.eldenringcompass.sample_cave").getString(),
-                    80, 42, -80, "minecraft:overworld", 0x5A9BD9, "", true
+                    80, 42, -80, "minecraft:overworld", 0x5A9BD9, "cave", true
                 ),
                 66.0f, 1.0f, 113.0, 45.0, ElevationDirection.DOWN, false
             )

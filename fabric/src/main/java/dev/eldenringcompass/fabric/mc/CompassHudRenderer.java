@@ -52,6 +52,7 @@ public final class CompassHudRenderer implements HudElement {
             return;
         }
 
+        FabricIconManager.ensureLoaded(core);
         FabricWorldContext.get().worldKey().ifPresent(key -> core.waypoints().syncWorld(key));
         String dimension = mc.level.dimension().identifier().toString();
 
@@ -385,27 +386,43 @@ public final class CompassHudRenderer implements HudElement {
             }
 
             int wx = Math.round(centerX + proj.offsetX());
+            String iconId = proj.waypoint().iconId();
+            boolean drewIcon = false;
             int half = proj.focused() ? 6 : 5;
             int top = barCenterY - half;
             int bottom = barCenterY + half;
 
-            graphics.fill(wx - half - 1, top - 1, wx + half + 1, bottom + 1, outlineColor);
-            graphics.fill(wx - half, top, wx + half, bottom, badgeColor);
-            if (proj.focused()) {
-                int rim = CompassMath.withAlpha(style.reticleColor(), fade * 0.9f);
-                graphics.outline(wx - half - 1, top - 1, (half + 1) * 2, (half + 1) * 2, rim);
+            if (iconId != null && !iconId.isBlank() && FabricIconManager.hasTexture(iconId)) {
+                int iconSize = proj.focused() ? 14 : 12;
+                int halfIcon = iconSize / 2;
+                top = barCenterY - halfIcon;
+                bottom = barCenterY + halfIcon;
+                if (proj.focused()) {
+                    int halo = CompassMath.withAlpha(style.reticleColor(), fade * 0.45f);
+                    graphics.fill(wx - halfIcon - 1, top - 1, wx + halfIcon + 1, bottom + 1, CompassMath.withAlpha(style.badgeOutlineColor(), fade * 0.65f));
+                    graphics.outline(wx - halfIcon - 1, top - 1, iconSize + 2, iconSize + 2, halo);
+                }
+                drewIcon = FabricIconManager.drawIcon(graphics, iconId, wx - halfIcon, top, iconSize, fade);
             }
 
-            // Fallback initial letter (replaced by custom PNG icons in Stage 6)
-            String initial = proj.waypoint().initial();
-            float scale = proj.focused() ? 0.8f : 0.7f;
-            int textW = font.width(initial);
-            Matrix3x2fStack pose = graphics.pose();
-            pose.pushMatrix();
-            pose.translate(wx, barCenterY - font.lineHeight * scale * 0.5f + 0.5f);
-            pose.scale(scale, scale);
-            graphics.text(font, initial, Math.round(-textW * 0.5f), 0, letterColor, true);
-            pose.popMatrix();
+            if (!drewIcon) {
+                graphics.fill(wx - half - 1, top - 1, wx + half + 1, bottom + 1, outlineColor);
+                graphics.fill(wx - half, top, wx + half, bottom, badgeColor);
+                if (proj.focused()) {
+                    int rim = CompassMath.withAlpha(style.reticleColor(), fade * 0.9f);
+                    graphics.outline(wx - half - 1, top - 1, (half + 1) * 2, (half + 1) * 2, rim);
+                }
+
+                String initial = proj.waypoint().initial();
+                float scale = proj.focused() ? 0.8f : 0.7f;
+                int textW = font.width(initial);
+                Matrix3x2fStack pose = graphics.pose();
+                pose.pushMatrix();
+                pose.translate(wx, barCenterY - font.lineHeight * scale * 0.5f + 0.5f);
+                pose.scale(scale, scale);
+                graphics.text(font, initial, Math.round(-textW * 0.5f), 0, letterColor, true);
+                pose.popMatrix();
+            }
 
             if (showArrows && proj.elevation() != ElevationDirection.NONE) {
                 int arrowColor = CompassMath.withAlpha(style.arrowColor(), fade);

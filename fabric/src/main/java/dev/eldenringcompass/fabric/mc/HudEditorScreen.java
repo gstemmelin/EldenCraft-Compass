@@ -168,11 +168,12 @@ public final class HudEditorScreen extends Screen {
         CompassStyle style = StyleRegistry.get(draft.styleId);
 
         double previewYaw = 180.0;
+        FabricIconManager.ensureLoaded(core);
         List<WaypointProjection> sample = List.of(
             new WaypointProjection(
                 Waypoint.create(
                     Component.translatable("preview.eldenringcompass.sample_grace").getString(),
-                    0, 80, -100, "minecraft:overworld", 0xD9B45A, "", true
+                    0, 80, -100, "minecraft:overworld", 0xD9B45A, "grace", true
                 ),
                 0.0f, 1.0f, 100.0, 0.0, ElevationDirection.UP, true
             )

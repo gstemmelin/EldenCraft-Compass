@@ -1,6 +1,7 @@
 package dev.eldenringcompass.fabric.mc;
 
 import dev.eldenringcompass.core.EldenRingCompassCore;
+import dev.eldenringcompass.core.icon.WaypointIcon;
 import dev.eldenringcompass.core.waypoint.Waypoint;
 import dev.eldenringcompass.core.waypoint.WaypointPalette;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,12 +23,18 @@ public final class WaypointEditScreen extends Screen {
     private EditBox xBox;
     private EditBox yBox;
     private EditBox zBox;
+    private String draftName;
+    private String draftX;
+    private String draftY;
+    private String draftZ;
     private int selectedColor;
+    private String selectedIconId;
     private boolean visible;
     private String errorMessage = "";
 
     private Button colorButton;
     private Button visibleButton;
+    private Button iconButton;
 
     public WaypointEditScreen(Screen parent, EldenRingCompassCore core, Waypoint waypoint, boolean isNew) {
         super(Component.translatable(isNew ? "screen.eldenringcompass.wp_new" : "screen.eldenringcompass.wp_edit"));
@@ -35,7 +42,12 @@ public final class WaypointEditScreen extends Screen {
         this.core = core;
         this.original = waypoint;
         this.isNew = isNew;
+        this.draftName = waypoint.name();
+        this.draftX = formatCoord(waypoint.x());
+        this.draftY = formatCoord(waypoint.y());
+        this.draftZ = formatCoord(waypoint.z());
         this.selectedColor = waypoint.color();
+        this.selectedIconId = waypoint.iconId();
         this.visible = waypoint.visible();
     }
 
@@ -48,22 +60,26 @@ public final class WaypointEditScreen extends Screen {
 
         nameBox = new EditBox(this.font, leftX, startY, fieldWidth, 20, Component.translatable("field.eldenringcompass.name"));
         nameBox.setMaxLength(40);
-        nameBox.setValue(original.name());
+        nameBox.setValue(draftName);
+        nameBox.setResponder(v -> draftName = v);
         addRenderableWidget(nameBox);
 
         int coordY = startY + 38;
         int thirdW = (fieldWidth - 12) / 3;
 
         xBox = new EditBox(this.font, leftX, coordY, thirdW, 20, Component.literal("X"));
-        xBox.setValue(formatCoord(original.x()));
+        xBox.setValue(draftX);
+        xBox.setResponder(v -> draftX = v);
         addRenderableWidget(xBox);
 
         yBox = new EditBox(this.font, leftX + thirdW + 6, coordY, thirdW, 20, Component.literal("Y"));
-        yBox.setValue(formatCoord(original.y()));
+        yBox.setValue(draftY);
+        yBox.setResponder(v -> draftY = v);
         addRenderableWidget(yBox);
 
         zBox = new EditBox(this.font, leftX + (thirdW + 6) * 2, coordY, thirdW, 20, Component.literal("Z"));
-        zBox.setValue(formatCoord(original.z()));
+        zBox.setValue(draftZ);
+        zBox.setResponder(v -> draftZ = v);
         addRenderableWidget(zBox);
 
         int rowY = coordY + 30;
@@ -81,12 +97,25 @@ public final class WaypointEditScreen extends Screen {
         }).bounds(leftX + halfW + 6, rowY, halfW, 20).build();
         addRenderableWidget(visibleButton);
 
-        // Icon selector placeholder (activates automatic PNG icons in Stage 6)
-        Button iconButton = Button.builder(
-            Component.translatable("field.eldenringcompass.icon_placeholder"),
-            btn -> {}
+        FabricIconManager.ensureLoaded(core);
+
+        // Live icon picker button
+        iconButton = Button.builder(
+            iconButtonLabel(),
+            btn -> this.minecraft.gui.setScreen(new IconPickerScreen(
+                this,
+                core,
+                selectedIconId,
+                currentInitial(),
+                selectedColor,
+                chosen -> {
+                    this.selectedIconId = chosen;
+                    if (iconButton != null) {
+                        iconButton.setMessage(iconButtonLabel());
+                    }
+                }
+            ))
         ).bounds(leftX, rowY + 26, fieldWidth, 20).build();
-        iconButton.active = false;
         addRenderableWidget(iconButton);
 
         int buttonsY = rowY + 64;
@@ -119,7 +148,7 @@ public final class WaypointEditScreen extends Screen {
             return;
         }
 
-        Waypoint result = original.updated(name, x, y, z, selectedColor, original.iconId(), visible);
+        Waypoint result = original.updated(name, x, y, z, selectedColor, selectedIconId, visible);
         if (isNew) {
             core.waypoints().add(result);
         } else {
@@ -148,6 +177,15 @@ public final class WaypointEditScreen extends Screen {
         graphics.fill(swatchX - 1, swatchY - 1, swatchX + 13, swatchY + 13, 0xFF14110D);
         graphics.fill(swatchX, swatchY, swatchX + 12, swatchY + 12, 0xFF000000 | selectedColor);
 
+        // Live icon preview next to the Icon picker button
+        int iconPreviewX = leftX - 20;
+        int iconPreviewY = startY + 96;
+        graphics.fill(iconPreviewX - 1, iconPreviewY - 1, iconPreviewX + 17, iconPreviewY + 17, 0xAA14110D);
+        if (!FabricIconManager.drawIcon(graphics, selectedIconId, iconPreviewX, iconPreviewY, 16, 1.0f)) {
+            graphics.fill(iconPreviewX + 1, iconPreviewY + 1, iconPreviewX + 15, iconPreviewY + 15, 0xFF000000 | selectedColor);
+            graphics.centeredText(this.font, currentInitial(), iconPreviewX + 8, iconPreviewY + 4, 0xFFFFFFFF);
+        }
+
         if (!errorMessage.isEmpty()) {
             graphics.centeredText(this.font, Component.literal(errorMessage), centerX, startY + 120, 0xFFFF6B6B);
         }
@@ -175,6 +213,33 @@ public final class WaypointEditScreen extends Screen {
         return Component.translatable(
             visible ? "field.eldenringcompass.visible_on" : "field.eldenringcompass.visible_off"
         );
+    }
+
+    private Component iconButtonLabel() {
+        if (selectedIconId == null || selectedIconId.isBlank()) {
+            return Component.translatable(
+                "field.eldenringcompass.icon_value",
+                Component.translatable("field.eldenringcompass.icon_initial")
+            );
+        }
+        String key = "icon.eldenringcompass." + selectedIconId;
+        Component label = Component.translatable(key);
+        if (label.getString().equals(key)) {
+            String pretty = core.icons().find(selectedIconId)
+                .map(WaypointIcon::displayName)
+                .orElse(selectedIconId);
+            label = Component.literal(pretty);
+        }
+        return Component.translatable("field.eldenringcompass.icon_value", label);
+    }
+
+    private String currentInitial() {
+        String source = (nameBox != null && !nameBox.getValue().isBlank()) ? nameBox.getValue().trim() : original.name();
+        if (source.isEmpty()) {
+            return "?";
+        }
+        int cp = source.codePointAt(0);
+        return new String(Character.toChars(Character.toUpperCase(cp)));
     }
 
     private static String formatCoord(double value) {
