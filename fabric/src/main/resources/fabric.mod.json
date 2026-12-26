@@ -3,11 +3,12 @@
 	"id": "${mod_id}",
 	"version": "${version}",
 	"name": "${mod_name}",
-	"description": "A customizable, Elden Ring-inspired client-side HUD compass with waypoints.",
+	"description": "A customizable, Elden Ring-inspired client-side HUD compass with dynamic styles, an interactive layout editor, per-world waypoints, adaptive icons, and automatic death markers.",
 	"authors": [
-		"Darkn"
+		"gstemmelin"
 	],
 	"license": "MIT",
+	"icon": "assets/eldenringcompass/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [

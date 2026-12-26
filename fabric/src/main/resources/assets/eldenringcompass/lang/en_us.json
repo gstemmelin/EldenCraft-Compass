@@ -1,5 +1,7 @@
 {
-  "key.category.eldenringcompass.general": "Elden Ring Compass",
+  "key.category.eldenringcompass.general": "Elden Craft Compass",
+  "modmenu.nameTranslation.eldenringcompass": "Elden Craft Compass",
+  "modmenu.descriptionTranslation.eldenringcompass": "A customizable, Elden Ring-inspired client-side HUD compass with dynamic styles, an interactive layout editor, per-world waypoints, adaptive icons, and automatic death markers.",
   "key.eldenringcompass.waypoints": "Open Waypoints",
   "key.eldenringcompass.quick_waypoint": "New Waypoint Here",
   "key.eldenringcompass.config": "Open Compass Settings",
@@ -24,7 +26,7 @@
   "screen.eldenringcompass.wp_edit": "Edit Waypoint",
   "screen.eldenringcompass.styles_title": "Compass Styles",
   "screen.eldenringcompass.styles_preview": "Live preview",
-  "screen.eldenringcompass.config_title": "Elden Ring Compass",
+  "screen.eldenringcompass.config_title": "Elden Craft Compass",
   "screen.eldenringcompass.config_subtitle": "Active style: %s",
   "screen.eldenringcompass.editor_title": "HUD Layout Editor",
   "screen.eldenringcompass.editor_hint": "Drag to move · Handles to resize · Scroll to scale",

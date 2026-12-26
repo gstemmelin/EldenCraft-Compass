@@ -13,7 +13,7 @@ import java.util.Objects;
  */
 public final class EldenRingCompassCore {
     public static final String MOD_ID = "eldenringcompass";
-    public static final String MOD_NAME = "Elden Ring Compass";
+    public static final String MOD_NAME = "Elden Craft Compass";
 
     private final PlatformPaths paths;
     private final ModLogger logger;
