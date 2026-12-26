@@ -25,6 +25,7 @@ public final class KeybindRegistrar {
     private static KeyMapping openWaypointsKey;
     private static KeyMapping quickWaypointKey;
     private static KeyMapping toggleDegreesKey;
+    private static KeyMapping openConfigKey;
 
     private KeybindRegistrar() {}
 
@@ -50,6 +51,13 @@ public final class KeybindRegistrar {
             CATEGORY
         ));
 
+        openConfigKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+            "key.eldenringcompass.config",
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_O,
+            CATEGORY
+        ));
+
         ClientTickEvents.END_CLIENT_TICK.register(KeybindRegistrar::handleTick);
     }
 
@@ -66,6 +74,7 @@ public final class KeybindRegistrar {
             while (openWaypointsKey.consumeClick()) {}
             while (quickWaypointKey.consumeClick()) {}
             while (toggleDegreesKey.consumeClick()) {}
+            while (openConfigKey.consumeClick()) {}
             return;
         }
 
@@ -89,6 +98,10 @@ public final class KeybindRegistrar {
                 );
                 mc.player.sendOverlayMessage(msg);
             }
+        }
+
+        while (openConfigKey.consumeClick()) {
+            mc.gui.setScreen(new ConfigScreen(mc.gui.screen(), core));
         }
     }
 

@@ -5,6 +5,7 @@ import dev.eldenringcompass.core.compass.CompassLayout;
 import dev.eldenringcompass.core.compass.CompassLayoutCalculator;
 import dev.eldenringcompass.core.compass.CompassMath;
 import dev.eldenringcompass.core.config.CompassSettings;
+import dev.eldenringcompass.core.config.HudRect;
 import dev.eldenringcompass.core.style.CompassStyle;
 import dev.eldenringcompass.core.style.OrnamentMode;
 import dev.eldenringcompass.core.style.StyleRegistry;
@@ -46,6 +47,10 @@ public final class CompassHudRenderer implements HudElement {
         if (!settings.showCompass) {
             return;
         }
+        // Avoid double-drawing while the interactive HUD editor renders its live draft bar
+        if (mc.gui.screen() instanceof HudEditorScreen) {
+            return;
+        }
 
         FabricWorldContext.get().worldKey().ifPresent(key -> core.waypoints().syncWorld(key));
         String dimension = mc.level.dimension().identifier().toString();
@@ -54,10 +59,7 @@ public final class CompassHudRenderer implements HudElement {
         double playerYaw = player.getViewYRot(partialTick);
         Vec3 pos = player.getPosition(partialTick);
 
-        int barWidth = DEFAULT_WIDTH;
-        int barHeight = DEFAULT_HEIGHT;
-        int x = (graphics.guiWidth() - barWidth) / 2;
-        int y = DEFAULT_TOP_MARGIN;
+        HudRect rect = settings.resolveRect(graphics.guiWidth(), graphics.guiHeight());
 
         List<WaypointProjection> projections = core.waypoints().projectVisible(
             dimension,
@@ -65,7 +67,7 @@ public final class CompassHudRenderer implements HudElement {
             pos.y,
             pos.z,
             playerYaw,
-            barWidth,
+            settings.width,
             CompassLayoutCalculator.DEFAULT_FOV_DEGREES,
             CompassLayoutCalculator.DEFAULT_FADE_FRACTION,
             settings.elevationThreshold,
@@ -73,7 +75,48 @@ public final class CompassHudRenderer implements HudElement {
         );
 
         CompassStyle style = StyleRegistry.get(settings.styleId);
-        renderBar(graphics, mc.font, style, x, y, barWidth, barHeight, playerYaw, projections, settings, 1.0f);
+        renderBarScaled(
+            graphics,
+            mc.font,
+            style,
+            rect.x(),
+            rect.y(),
+            settings.width,
+            settings.height,
+            settings.scale,
+            playerYaw,
+            projections,
+            settings,
+            settings.opacity
+        );
+    }
+
+    /**
+     * Renders the compass bar scaled around its top-left screen position {@code (screenX, screenY)}.
+     */
+    public static void renderBarScaled(
+        GuiGraphicsExtractor graphics,
+        Font font,
+        CompassStyle style,
+        int screenX,
+        int screenY,
+        int width,
+        int height,
+        float scale,
+        double playerYaw,
+        List<WaypointProjection> projections,
+        CompassSettings settings,
+        float opacity
+    ) {
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(screenX, screenY);
+        pose.scale(scale, scale);
+        try {
+            renderBar(graphics, font, style, 0, 0, width, height, playerYaw, projections, settings, opacity);
+        } finally {
+            pose.popMatrix();
+        }
     }
 
     /**

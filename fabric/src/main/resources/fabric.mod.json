@@ -12,6 +12,9 @@
 	"entrypoints": {
 		"client": [
 			"dev.eldenringcompass.fabric.EldenRingCompassClient"
+		],
+		"modmenu": [
+			"dev.eldenringcompass.fabric.compat.modmenu.ModMenuIntegration"
 		]
 	},
 	"depends": {
