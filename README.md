@@ -1,4 +1,4 @@
-![EldenCraft Compass](curseforge_assets/en/banner2.png)
+![EldenCraft Compass](https://github.com/gstemmelin/EldenCraft-Compass/blob/main/curseforge_assets/en/banner2.jpeg?raw=true)
 
 # EldenCraft Compass
 
