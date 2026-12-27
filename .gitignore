@@ -8,6 +8,11 @@ build/
 # Built release JARs (reproducible from source)
 releases/
 
+# Local media, videos, and raw Spanish gallery copies
+video/
+vidtoedit/
+curseforge_assets/*.png
+
 # IDEs
 .idea/
 *.iml
