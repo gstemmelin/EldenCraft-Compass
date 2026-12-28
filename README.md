@@ -6,6 +6,8 @@
 
 **100% client-side** · Works on vanilla and modded servers (no server install required) · **MIT License** · **English & Español**
 
+**Download:** [CurseForge](https://www.curseforge.com/minecraft/mc-mods/eldencraft-compass) · [GitHub Releases](https://github.com/gstemmelin/EldenCraft-Compass/releases)
+
 ---
 
 ## Features
@@ -94,7 +96,7 @@ Open settings anytime with **`O`** or via **Mod Menu** *(optional on Fabric)*:
 
 ## Compatibility & Downloads
 
-**Client-side only** — you do **not** need to install this mod on servers. Download any of the 9 pre-built `0.1.0` JARs from the [Releases](https://github.com/gstemmelin/EldenCraft-Compass/releases) page:
+**Client-side only** — you do **not** need to install this mod on servers. Download any of the 9 pre-built `0.1.0` JARs from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/eldencraft-compass) or [GitHub Releases](https://github.com/gstemmelin/EldenCraft-Compass/releases):
 
 | Minecraft | Loader | Java | Release JAR | Requirements / Notes |
 | :---: | :---: | :---: | :--- | :--- |
